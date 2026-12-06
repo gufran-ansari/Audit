@@ -2,7 +2,7 @@
 -- Phase 8 Part 2: System Settings & Administration
 -- ============================================
 
-USE audit_withgufran;
+-- USE <your database>;  (select your database before running)
 
 -- ============================================
 -- Expand settings table with category grouping

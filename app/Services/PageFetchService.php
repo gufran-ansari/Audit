@@ -43,7 +43,7 @@ class PageFetchService
             timeout: SettingsService::getFetchTimeout(),
             connectTimeout: 10,
             maxRedirects: 5,
-            userAgent: 'AuditWithGufran/1.0 (SEO Audit Bot)',
+            userAgent: SettingsService::getUserAgent(),
             maxContentLength: 5 * 1024 * 1024
         );
         $this->maxCacheEntries = 50;
@@ -117,7 +117,7 @@ class PageFetchService
             timeout: max(5, $seconds),
             connectTimeout: 10,
             maxRedirects: 5,
-            userAgent: 'AuditWithGufran/1.0 (SEO Audit Bot)',
+            userAgent: SettingsService::getUserAgent(),
             maxContentLength: 5 * 1024 * 1024
         );
     }

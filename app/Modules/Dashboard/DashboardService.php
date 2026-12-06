@@ -128,7 +128,7 @@ class DashboardService
         $placeholders = implode(',', array_fill(0, count($authorizedProjectIds), '?'));
         
         $result = $this->db->query(
-            "SELECT COUNT(*) as cnt FROM project_pages WHERE page_status = 'processing' AND project_id IN ($placeholders)",
+            "SELECT COUNT(*) as cnt FROM audit_jobs WHERE status IN ('queued', 'processing') AND project_id IN ($placeholders)",
             $authorizedProjectIds
         );
         return ['count' => $result ? (int) $result[0]['cnt'] : 0];
@@ -147,7 +147,7 @@ class DashboardService
         $placeholders = implode(',', array_fill(0, count($authorizedProjectIds), '?'));
         
         $result = $this->db->query(
-            "SELECT COUNT(*) as cnt FROM project_pages WHERE page_status = 'failed' AND project_id IN ($placeholders)",
+            "SELECT COUNT(*) as cnt FROM audit_jobs WHERE status = 'failed' AND project_id IN ($placeholders)",
             $authorizedProjectIds
         );
         return ['count' => $result ? (int) $result[0]['cnt'] : 0];
@@ -168,7 +168,8 @@ class DashboardService
         }
 
         $placeholders = implode(',', array_fill(0, count($authorizedProjectIds), '?'));
-        $params = array_merge($authorizedProjectIds, ['lim' => $limit]);
+        $params = array_values($authorizedProjectIds);
+        $limit = max(1, min(100, $limit));
 
         return $this->db->query(
             "SELECT al.*, u.name as user_name, p.project_name
@@ -177,7 +178,7 @@ class DashboardService
              LEFT JOIN projects p ON p.id = al.project_id
              WHERE al.project_id IN ($placeholders)
              ORDER BY al.created_at DESC
-             LIMIT :lim",
+             LIMIT {$limit}",
             $params
         ) ?: [];
     }
@@ -212,7 +213,8 @@ class DashboardService
      */
     public function search(string $query): array
     {
-        $q = '%' . $query . '%';
+        // Escape LIKE wildcards so user input is matched literally.
+        $q = '%' . addcslashes($query, '%_\\') . '%';
         $results = [];
 
         // Get accessible project IDs
@@ -226,10 +228,10 @@ class DashboardService
         // Search projects
         $projects = $this->db->query(
             "SELECT id, uuid, project_name, primary_domain, 'project' as type
-             FROM projects WHERE project_name LIKE :q OR primary_domain LIKE :q
+             FROM projects WHERE (project_name LIKE ? OR primary_domain LIKE ?)
              AND id IN ($projectPlaceholders)
              ORDER BY project_name LIMIT 5",
-            array_merge(['q' => $q], $authorizedProjectIds)
+            array_merge([$q, $q], $authorizedProjectIds)
         ) ?: [];
         foreach ($projects as $p) {
             $results[] = [
@@ -247,10 +249,10 @@ class DashboardService
             "SELECT pp.id, pp.original_url, p.project_name, p.uuid AS project_uuid, 'page' as type
              FROM project_pages pp
              INNER JOIN projects p ON p.id = pp.project_id
-             WHERE pp.original_url LIKE :q
+             WHERE pp.original_url LIKE ?
              AND p.id IN ($projectPlaceholders)
              ORDER BY pp.id DESC LIMIT 5",
-            array_merge(['q' => $q], $authorizedProjectIds)
+            array_merge([$q], $authorizedProjectIds)
         ) ?: [];
         foreach ($pages as $pg) {
             $results[] = [
@@ -268,10 +270,10 @@ class DashboardService
             "SELECT r.id, r.report_slug, p.project_name, 'report' as type
              FROM reports r
              INNER JOIN projects p ON p.id = r.project_id
-             WHERE r.report_slug LIKE :q OR p.project_name LIKE :q
+             WHERE (r.report_slug LIKE ? OR p.project_name LIKE ?)
              AND p.id IN ($projectPlaceholders)
              LIMIT 5",
-            array_merge(['q' => $q], $authorizedProjectIds)
+            array_merge([$q, $q], $authorizedProjectIds)
         ) ?: [];
         foreach ($reports as $r) {
             $results[] = [
@@ -299,11 +301,18 @@ class DashboardService
         $user = $this->auth->user();
         if (!$user) return [];
 
+        // Broadcast notifications (user_id NULL) track read state per user in
+        // notification_reads; the shared is_read column only applies to direct ones.
         return $this->db->query(
-            "SELECT * FROM notifications
-             WHERE (user_id = :uid OR user_id IS NULL)
-             ORDER BY created_at DESC LIMIT :lim",
-            ['uid' => $user['id'], 'lim' => $limit]
+            "SELECT n.id, n.user_id, n.type, n.title, n.message, n.link, n.created_at,
+                    CASE WHEN n.user_id IS NULL
+                         THEN (nr.notification_id IS NOT NULL)
+                         ELSE n.is_read END AS is_read
+             FROM notifications n
+             LEFT JOIN notification_reads nr ON nr.notification_id = n.id AND nr.user_id = :uid1
+             WHERE (n.user_id = :uid2 OR n.user_id IS NULL)
+             ORDER BY n.created_at DESC LIMIT :lim",
+            ['uid1' => $user['id'], 'uid2' => $user['id'], 'lim' => $limit]
         ) ?: [];
     }
 
@@ -316,9 +325,11 @@ class DashboardService
         if (!$user) return 0;
 
         $result = $this->db->query(
-            "SELECT COUNT(*) as cnt FROM notifications
-             WHERE (user_id = :uid OR user_id IS NULL) AND is_read = 0",
-            ['uid' => $user['id']]
+            "SELECT COUNT(*) as cnt FROM notifications n
+             LEFT JOIN notification_reads nr ON nr.notification_id = n.id AND nr.user_id = :uid1
+             WHERE (n.user_id = :uid2 AND n.is_read = 0)
+                OR (n.user_id IS NULL AND nr.notification_id IS NULL)",
+            ['uid1' => $user['id'], 'uid2' => $user['id']]
         );
         return $result ? (int) $result[0]['cnt'] : 0;
     }
@@ -332,18 +343,24 @@ class DashboardService
         $user = $this->auth->user();
         if (!$user) return;
 
-        // Super admin can mark any notification as read
+        // Broadcast: record a per-user read so other users still see it unread.
+        $this->db->execute(
+            "INSERT IGNORE INTO notification_reads (notification_id, user_id)
+             SELECT id, :uid FROM notifications WHERE id = :id AND user_id IS NULL",
+            ['id' => $id, 'uid' => $user['id']]
+        );
+
+        // Direct notification: super admin may mark any, others only their own.
         if ($this->authorization->isSuperAdmin()) {
             $this->db->execute(
-                "UPDATE notifications SET is_read = 1 WHERE id = :id",
+                "UPDATE notifications SET is_read = 1 WHERE id = :id AND user_id IS NOT NULL",
                 ['id' => $id]
             );
             return;
         }
 
-        // Regular users can only mark their own or global notifications as read
         $this->db->execute(
-            "UPDATE notifications SET is_read = 1 WHERE id = :id AND (user_id = :uid OR user_id IS NULL)",
+            "UPDATE notifications SET is_read = 1 WHERE id = :id AND user_id = :uid",
             ['id' => $id, 'uid' => $user['id']]
         );
     }
@@ -379,7 +396,12 @@ class DashboardService
         if (!$user) return;
 
         $this->db->execute(
-            "UPDATE notifications SET is_read = 1 WHERE (user_id = :uid OR user_id IS NULL)",
+            "UPDATE notifications SET is_read = 1 WHERE user_id = :uid",
+            ['uid' => $user['id']]
+        );
+        $this->db->execute(
+            "INSERT IGNORE INTO notification_reads (notification_id, user_id)
+             SELECT id, :uid FROM notifications WHERE user_id IS NULL",
             ['uid' => $user['id']]
         );
     }

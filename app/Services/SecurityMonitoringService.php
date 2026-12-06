@@ -173,9 +173,9 @@ class SecurityMonitoringService
         $query = "
             SELECT 
                 al.*,
-                JSON_EXTRACT(al.metadata, '$.ip') as ip,
-                JSON_EXTRACT(al.metadata, '$.endpoint') as endpoint,
-                JSON_EXTRACT(al.metadata, '$.method') as method
+                JSON_UNQUOTE(JSON_EXTRACT(al.metadata, '$.ip')) as ip,
+                JSON_UNQUOTE(JSON_EXTRACT(al.metadata, '$.endpoint')) as endpoint,
+                JSON_UNQUOTE(JSON_EXTRACT(al.metadata, '$.method')) as method
             FROM activity_log al
             WHERE al.action LIKE 'security.%'
               AND al.created_at >= FROM_UNIXTIME(:cutoff)
@@ -252,7 +252,7 @@ class SecurityMonitoringService
         $query = "
             SELECT COUNT(*) as cnt
             FROM activity_log
-            WHERE JSON_EXTRACT(metadata, '$.ip') = :ip
+            WHERE JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.ip')) = :ip
               AND created_at >= FROM_UNIXTIME(:cutoff)
         ";
 

@@ -3,7 +3,7 @@
 -- Additional indexes for fast queries at scale
 -- ============================================
 
-USE audit_withgufran;
+-- USE <your database>;  (select your database before running)
 
 -- ============================================
 -- Composite indexes for common query patterns

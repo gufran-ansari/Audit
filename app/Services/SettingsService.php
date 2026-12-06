@@ -24,11 +24,26 @@ class SettingsService
      * @param mixed $default Fallback if key not found anywhere
      * @return mixed
      */
+    /**
+     * Settings-UI keys (seeded in install.sql, edited under Settings > Audit)
+     * mapped to their config/audit.php paths.
+     */
+    private const UI_KEYS = [
+        'background.batch_size' => 'audit_batch_size',
+        'background.max_retries' => 'audit_max_retries',
+        'fetch.timeout' => 'audit_request_timeout',
+        'fetch.user_agent' => 'audit_user_agent',
+        'default_modules' => 'audit_default_modules',
+    ];
+
     public static function get(string $key, $default = null)
     {
-        // Check DB overrides first
-        $dbValue = self::getDbOverride("audit.{$key}");
-        if ($dbValue !== null) {
+        // Check DB overrides first: the Settings UI key, then a raw 'audit.<path>' key
+        $dbValue = isset(self::UI_KEYS[$key]) ? self::getDbOverride(self::UI_KEYS[$key]) : null;
+        if ($dbValue === null || $dbValue === '') {
+            $dbValue = self::getDbOverride("audit.{$key}");
+        }
+        if ($dbValue !== null && $dbValue !== '') {
             return self::castValue($dbValue);
         }
 
@@ -75,6 +90,11 @@ class SettingsService
     public static function getFetchTimeout(): int
     {
         return (int) self::get('fetch.timeout', 30);
+    }
+
+    public static function getUserAgent(): string
+    {
+        return (string) self::get('fetch.user_agent', 'AuditWithGufran/1.0 (SEO Audit Bot)');
     }
 
     /**
@@ -124,7 +144,7 @@ class SettingsService
             self::$dbOverrides = [];
             try {
                 $db = Database::getInstance();
-                $query = "SELECT setting_key, setting_value FROM settings WHERE setting_key LIKE 'audit.%'";
+                $query = "SELECT setting_key, setting_value FROM settings WHERE setting_key LIKE 'audit.%' OR setting_key LIKE 'audit\\_%'";
                 $rows = $db->query($query, []);
                 if ($rows) {
                     foreach ($rows as $row) {

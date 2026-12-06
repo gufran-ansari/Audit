@@ -2,7 +2,7 @@
 -- Phase 8 Part 1: Manual Overrides + Workflow Management
 -- ============================================
 
-USE audit_withgufran;
+-- USE <your database>;  (select your database before running)
 
 -- ============================================
 -- Page Manual Overrides Table

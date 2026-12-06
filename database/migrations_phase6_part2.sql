@@ -2,7 +2,7 @@
 -- Phase 6 Part 2: Smart Retry Engine + Auto Resume
 -- ============================================
 
-USE audit_withgufran;
+-- USE <your database>;  (select your database before running)
 
 -- ============================================
 -- Page Retry Tracking Table

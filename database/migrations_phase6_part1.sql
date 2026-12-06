@@ -2,7 +2,7 @@
 -- Phase 6 Part 1: Background Job System
 -- ============================================
 
-USE audit_withgufran;
+-- USE <your database>;  (select your database before running)
 
 -- ============================================
 -- Audit Jobs Table

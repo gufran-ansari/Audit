@@ -2,7 +2,7 @@
 -- Phase 8 Part 3: Dashboard, Notifications, Activity
 -- ============================================
 
-USE audit_withgufran;
+-- USE <your database>;  (select your database before running)
 
 -- ============================================
 -- Notifications Table

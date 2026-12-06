@@ -90,8 +90,8 @@ class ProjectRepository
         
         // Filter by search term
         if (!empty($filters['search'])) {
-            $query .= " AND (p.project_name LIKE :search OR p.primary_domain LIKE :search)";
-            $params['search'] = '%' . $filters['search'] . '%';
+            $query .= " AND (p.project_name LIKE :search1 OR p.primary_domain LIKE :search2)";
+            $params['search1'] = $params['search2'] = '%' . $filters['search'] . '%';
         }
         
         // Filter by created_by (for admin users)
@@ -128,8 +128,8 @@ class ProjectRepository
         
         // Filter by search term
         if (!empty($filters['search'])) {
-            $query .= " AND (project_name LIKE :search OR primary_domain LIKE :search)";
-            $params['search'] = '%' . $filters['search'] . '%';
+            $query .= " AND (project_name LIKE :search1 OR primary_domain LIKE :search2)";
+            $params['search1'] = $params['search2'] = '%' . $filters['search'] . '%';
         }
         
         // Filter by created_by (for admin users)

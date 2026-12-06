@@ -3,7 +3,7 @@
 -- Audit History, Audit Runs, Enhanced Management
 -- ============================================
 
-USE audit_withgufran;
+-- USE <your database>;  (select your database before running)
 
 -- ============================================
 -- Audit Runs Table
@@ -147,7 +147,7 @@ CREATE INDEX IF NOT EXISTS idx_checked_at_status
 ON page_audit_results(checked_at, result_status);
 
 -- Index for quick URL lookups in project_pages
-CREATE INDEX IF NOT EXISTS idx_project_url_status 
+CREATE INDEX IF NOT EXISTS idx_project_url_status_2 
 ON project_pages(project_id, url_status, page_status);
 
 -- ============================================

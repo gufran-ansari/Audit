@@ -2,7 +2,7 @@
 -- Phase 7 Part 1: Dynamic Public Report System
 -- ============================================
 
-USE audit_withgufran;
+-- USE <your database>;  (select your database before running)
 
 CREATE TABLE IF NOT EXISTS reports (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

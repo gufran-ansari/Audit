@@ -2,7 +2,7 @@
 -- Phase 5 Part 2: Word Occurrence Audit Module
 -- ============================================
 
-USE audit_withgufran;
+-- USE <your database>;  (select your database before running)
 
 -- ============================================
 -- Word Audit Searches Table

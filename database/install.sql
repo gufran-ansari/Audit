@@ -122,7 +122,7 @@ CREATE TABLE IF NOT EXISTS `project_pages` (
     `page_status` ENUM('pending', 'processing', 'completed', 'failed', 'skipped') NOT NULL DEFAULT 'pending',
     `url_status` ENUM('active', 'disabled', 'removed', 'pending_audit') NOT NULL DEFAULT 'active' COMMENT 'URL lifecycle status',
     `first_discovered_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `last_seen_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    `last_seen_at` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Last time the URL was seen in a sitemap import',
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (`project_id`) REFERENCES `projects`(`id`) ON DELETE CASCADE,
@@ -368,7 +368,7 @@ CREATE TABLE IF NOT EXISTS `page_manual_overrides` (
 -- ============================================
 CREATE TABLE IF NOT EXISTS `override_history` (
     `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    `override_id` INT UNSIGNED NOT NULL,
+    `override_id` INT UNSIGNED NULL COMMENT 'NULL once the override itself is removed (history is kept)',
     `project_page_id` INT UNSIGNED NOT NULL,
     `module_name` VARCHAR(50) NOT NULL,
     `old_status` VARCHAR(50) NULL COMMENT 'Previous override status (NULL if first override)',
@@ -376,7 +376,7 @@ CREATE TABLE IF NOT EXISTS `override_history` (
     `notes` TEXT NULL,
     `changed_by` INT UNSIGNED NOT NULL,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (`override_id`) REFERENCES `page_manual_overrides`(`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`override_id`) REFERENCES `page_manual_overrides`(`id`) ON DELETE SET NULL,
     FOREIGN KEY (`project_page_id`) REFERENCES `project_pages`(`id`) ON DELETE CASCADE,
     FOREIGN KEY (`changed_by`) REFERENCES `users`(`id`) ON DELETE RESTRICT,
     INDEX `idx_override_id` (`override_id`),
@@ -403,6 +403,16 @@ CREATE TABLE IF NOT EXISTS `notifications` (
     INDEX `idx_type` (`type`),
     INDEX `idx_created_at` (`created_at`),
     INDEX `idx_user_read_created` (`user_id`, `is_read`, `created_at` DESC)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Per-user read state for broadcast notifications (notifications.user_id IS NULL)
+CREATE TABLE IF NOT EXISTS `notification_reads` (
+    `notification_id` INT UNSIGNED NOT NULL,
+    `user_id` INT UNSIGNED NOT NULL,
+    `read_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`notification_id`, `user_id`),
+    FOREIGN KEY (`notification_id`) REFERENCES `notifications`(`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================
@@ -553,7 +563,8 @@ SET FOREIGN_KEY_CHECKS = 1;
 --   users, settings, projects, project_activity_logs, project_sitemaps,
 --   project_pages, page_audit_results, audit_runs, page_audit_history,
 --   word_audit_searches, audit_jobs, audit_job_logs, page_retry_tracking,
---   reports, page_manual_overrides, override_history, notifications, activity_log
+--   reports, page_manual_overrides, override_history, notifications,
+--   notification_reads, activity_log
 -- 
 -- Views created:
 --   project_audit_summary, module_audit_summary

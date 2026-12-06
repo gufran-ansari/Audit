@@ -88,9 +88,9 @@ class OverrideRepository
             // Update
             $this->db->execute(
                 "UPDATE page_manual_overrides
-                 SET override_status = :status, notes = :notes, updated_by = :user, updated_at = NOW()
+                 SET original_status = :original, override_status = :status, notes = :notes, updated_by = :user, updated_at = NOW()
                  WHERE id = :id",
-                ['status' => $overrideStatus, 'notes' => $notes, 'user' => $userId, 'id' => $existing['id']]
+                ['original' => $originalStatus, 'status' => $overrideStatus, 'notes' => $notes, 'user' => $userId, 'id' => $existing['id']]
             );
             return (int) $existing['id'];
         } else {

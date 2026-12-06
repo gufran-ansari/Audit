@@ -189,7 +189,8 @@ class ActivityLogService
         }
 
         $placeholders = implode(',', array_fill(0, count($authorizedProjectIds), '?'));
-        $params = array_merge($authorizedProjectIds, ['lim' => $limit]);
+        $params = array_values($authorizedProjectIds);
+        $limit = max(1, min(100, (int) $limit));
 
         return $this->db->query(
             "SELECT al.*, u.name as user_name, p.project_name
@@ -199,7 +200,7 @@ class ActivityLogService
              WHERE al.project_id IN ($placeholders)
                AND al.action NOT LIKE 'security.%'
              ORDER BY al.created_at DESC
-             LIMIT :lim",
+             LIMIT {$limit}",
             $params
         ) ?: [];
     }
@@ -253,15 +254,19 @@ class ActivityLogService
             ];
             $actions = $severityMap[$filters['severity']] ?? [];
             if (!empty($actions)) {
-                $placeholders = implode(',', array_fill(0, count($actions), '?'));
-                $where[] = "al.action IN ($placeholders)";
-                $params = array_merge($params, $actions);
+                // Named placeholders only: native prepares reject mixing with '?'.
+                $names = [];
+                foreach (array_values($actions) as $i => $act) {
+                    $names[] = ":sev{$i}";
+                    $params["sev{$i}"] = $act;
+                }
+                $where[] = 'al.action IN (' . implode(',', $names) . ')';
             }
         }
 
         // IP filter
         if (!empty($filters['ip'])) {
-            $where[] = "JSON_EXTRACT(al.metadata, '$.ip') = :ip";
+            $where[] = "JSON_UNQUOTE(JSON_EXTRACT(al.metadata, '$.ip')) = :ip";
             $params['ip'] = $filters['ip'];
         }
 
@@ -273,7 +278,7 @@ class ActivityLogService
 
         // Request ID filter
         if (!empty($filters['request_id'])) {
-            $where[] = "JSON_EXTRACT(al.metadata, '$.request_id') = :request_id";
+            $where[] = "JSON_UNQUOTE(JSON_EXTRACT(al.metadata, '$.request_id')) = :request_id";
             $params['request_id'] = $filters['request_id'];
         }
 
@@ -288,11 +293,11 @@ class ActivityLogService
         // Get paginated results
         $query = "
             SELECT al.*, u.name as user_name,
-                   JSON_EXTRACT(al.metadata, '$.ip') as ip,
-                   JSON_EXTRACT(al.metadata, '$.endpoint') as endpoint,
-                   JSON_EXTRACT(al.metadata, '$.method') as method,
-                   JSON_EXTRACT(al.metadata, '$.request_id') as request_id,
-                   JSON_EXTRACT(al.metadata, '$.user_agent') as user_agent
+                   JSON_UNQUOTE(JSON_EXTRACT(al.metadata, '$.ip')) as ip,
+                   JSON_UNQUOTE(JSON_EXTRACT(al.metadata, '$.endpoint')) as endpoint,
+                   JSON_UNQUOTE(JSON_EXTRACT(al.metadata, '$.method')) as method,
+                   JSON_UNQUOTE(JSON_EXTRACT(al.metadata, '$.request_id')) as request_id,
+                   JSON_UNQUOTE(JSON_EXTRACT(al.metadata, '$.user_agent')) as user_agent
             FROM activity_log al
             LEFT JOIN users u ON u.id = al.user_id
             WHERE $whereClause
@@ -360,7 +365,7 @@ class ActivityLogService
 
         // Top IPs
         $topIps = $this->db->query(
-            "SELECT JSON_EXTRACT(metadata, '$.ip') as ip, COUNT(*) as cnt
+            "SELECT JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.ip')) as ip, COUNT(*) as cnt
              FROM activity_log 
              WHERE action LIKE 'security.%' AND created_at >= :cutoff
              GROUP BY ip ORDER BY cnt DESC LIMIT 10",

@@ -41,8 +41,7 @@ class ReportRepository
     {
         return $this->db->insert(
             "INSERT INTO reports (project_id, report_slug, visibility, created_at)
-             VALUES (:pid, :slug, :vis, NOW())
-             ON DUPLICATE KEY UPDATE report_slug = VALUES(report_slug), updated_at = NOW()",
+             VALUES (:pid, :slug, :vis, NOW())",
             ['pid' => $projectId, 'slug' => $slug, 'vis' => $visibility]
         );
     }

@@ -37,10 +37,21 @@ class ReportService
             return $report;
         }
  
-        $slug = $this->generateSlug($projectName);
-        $this->repository->create($projectId, $slug, 'private');
- 
-        return $this->repository->findByProject($projectId);
+        // Plain INSERT: reports has two unique keys (project_id, report_slug), so an
+        // upsert could silently update another project's row on a slug collision.
+        for ($attempt = 0; $attempt < 3; $attempt++) {
+            try {
+                $this->repository->create($projectId, $this->generateSlug($projectName), 'private');
+                break;
+            } catch (\Exception $e) {
+                // Slug collision or a concurrent create for this project: re-check, retry.
+                if ($this->repository->findByProject($projectId)) {
+                    break;
+                }
+            }
+        }
+
+        return $this->repository->findByProject($projectId) ?? [];
     }
  
     /**
