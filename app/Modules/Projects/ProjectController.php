@@ -95,7 +95,7 @@ class ProjectController
         ];
 
         $page = (int)input('page', 1);
-        $perPage = (int)input('per_page', 10);
+        $perPage = max(1, min(100, (int)input('per_page', 10)));
 
         $result = $this->service->getProjects($filters, $page, $perPage);
 

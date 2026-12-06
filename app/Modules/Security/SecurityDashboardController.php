@@ -138,20 +138,13 @@ class SecurityDashboardController
             return;
         }
 
-        $result = $this->activityLog->db->query(
-            "SELECT al.*, u.name as user_name, u.email as user_email
-             FROM activity_log al
-             LEFT JOIN users u ON u.id = al.user_id
-             WHERE al.id = :id AND al.action LIKE 'security.%'",
-            ['id' => $id]
-        );
+        $event = $this->activityLog->getSecurityEventById($id);
 
-        if (!$result) {
+        if (!$event) {
             jsonResponse(['error' => 'Event not found'], 404);
             return;
         }
 
-        $event = $result[0];
         $event['metadata_parsed'] = json_decode($event['metadata'] ?? '{}', true);
         
         jsonResponse(['success' => true, 'event' => $event]);
@@ -188,11 +181,18 @@ class SecurityDashboardController
             return;
         }
 
+        // Accept form fields or a JSON body ({event_type, values: {...}})
+        $values = input('values');
+        $values = is_array($values) ? $values : [
+            'max_events' => input('max_events'),
+            'window_seconds' => input('window_seconds'),
+            'cooldown_seconds' => input('cooldown_seconds'),
+        ];
+
         $config = [];
-        if (isset($_POST['max_events'])) $config['max_events'] = max(1, (int) $_POST['max_events']);
-        if (isset($_POST['window_seconds'])) $config['window_seconds'] = max(60, (int) $_POST['window_seconds']);
-        if (isset($_POST['cooldown_seconds'])) $config['cooldown_seconds'] = max(60, (int) $_POST['cooldown_seconds']);
-        if (isset($_POST['severity'])) $config['severity'] = $_POST['severity'];
+        if (isset($values['max_events']) && $values['max_events'] !== '') $config['max_events'] = max(1, (int) $values['max_events']);
+        if (isset($values['window_seconds']) && $values['window_seconds'] !== '') $config['window_seconds'] = max(60, (int) $values['window_seconds']);
+        if (isset($values['cooldown_seconds']) && $values['cooldown_seconds'] !== '') $config['cooldown_seconds'] = max(60, (int) $values['cooldown_seconds']);
 
         if (empty($config)) {
             jsonResponse(['error' => 'No configuration provided'], 400);
@@ -231,11 +231,32 @@ class SecurityDashboardController
         $settings = \App\Modules\Settings\SettingsService::getInstance();
         $repo = $settings->getRepository();
 
-        if (isset($_POST['email'])) {
-            $repo->set('security_alert_email', trim((string) $_POST['email']));
+        $email = input('email');
+        $webhook = input('webhook');
+        if ($email === null && $webhook === null) {
+            jsonResponse(['error' => 'Nothing to update'], 400);
+            return;
         }
-        if (isset($_POST['webhook'])) {
-            $repo->set('security_alert_webhook', trim((string) $_POST['webhook']));
+
+        if ($email !== null) {
+            $emails = array_filter(array_map('trim', explode(',', (string) $email)));
+            foreach ($emails as $addr) {
+                if (!filter_var($addr, FILTER_VALIDATE_EMAIL)) {
+                    jsonResponse(['error' => "Invalid email address: {$addr}"], 400);
+                    return;
+                }
+            }
+            $repo->set('security_alert_email', implode(',', $emails));
+        }
+        if ($webhook !== null) {
+            $urls = array_filter(array_map('trim', explode(',', (string) $webhook)));
+            foreach ($urls as $url) {
+                if (!$this->isValidWebhookUrl($url)) {
+                    jsonResponse(['error' => 'Invalid webhook URL (must be HTTPS, no internal IPs)'], 400);
+                    return;
+                }
+            }
+            $repo->set('security_alert_webhook', implode(',', $urls));
         }
 
         jsonResponse(['success' => true, 'message' => 'Notification settings updated']);
@@ -263,8 +284,13 @@ class SecurityDashboardController
         $settings = \App\Modules\Settings\SettingsService::getInstance();
         $repo = $settings->getRepository();
 
-        if (isset($_POST['webhook'])) {
-            $url = trim((string) $_POST['webhook']);
+        $webhook = input('webhook');
+        if ($webhook === null) {
+            jsonResponse(['error' => 'Nothing to update'], 400);
+            return;
+        }
+        {
+            $url = trim((string) $webhook);
             if ($url && !$this->isValidWebhookUrl($url)) {
                 jsonResponse(['error' => 'Invalid webhook URL (must be HTTPS, no internal IPs)'], 400);
                 return;
@@ -304,6 +330,11 @@ class SecurityDashboardController
                     $this->monitoring->sendWebhookAlert($testAlert, $recipients['webhook']);
                 } else {
                     jsonResponse(['error' => 'No webhook recipients configured'], 400);
+                    return;
+                }
+            } elseif ($type === 'siem') {
+                if (!$this->monitoring->sendTestSiemEvent()) {
+                    jsonResponse(['error' => 'No valid SIEM webhook configured'], 400);
                     return;
                 }
             } else {

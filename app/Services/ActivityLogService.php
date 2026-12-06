@@ -171,6 +171,37 @@ class ActivityLogService
             'description' => $description,
             'metadata' => $meta ? json_encode($meta) : null,
         ]);
+
+        // Alerting/SIEM must never break the request that logged the event.
+        // 'alert_fired' is itself logged by the monitor, so skip it (no loops).
+        if ($eventType !== 'alert_fired') {
+            try {
+                SecurityMonitoringService::getInstance()->handleSecurityEvent($eventType, [
+                    'action' => $action,
+                    'description' => $description,
+                    'user_id' => $userId,
+                    'created_at' => date('c'),
+                    'metadata' => $meta ? json_encode($meta) : null,
+                ]);
+            } catch (\Throwable $e) {
+                logMessage('Security monitoring failed: ' . $e->getMessage(), 'warning');
+            }
+        }
+    }
+
+    /**
+     * Load a single security event (for the security dashboard detail view).
+     */
+    public function getSecurityEventById(int $id): ?array
+    {
+        $result = $this->db->query(
+            "SELECT al.*, u.name as user_name, u.email as user_email
+             FROM activity_log al
+             LEFT JOIN users u ON u.id = al.user_id
+             WHERE al.id = :id AND al.action LIKE 'security.%'",
+            ['id' => $id]
+        );
+        return $result ? $result[0] : null;
     }
 
     /**

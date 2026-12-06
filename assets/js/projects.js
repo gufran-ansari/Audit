@@ -40,6 +40,10 @@ const successMessage = document.getElementById('successMessage');
 document.addEventListener('DOMContentLoaded', function() {
     loadProjects();
     initializeEventListeners();
+    // Dashboard "Create project" quick action links here with ?create=1
+    if (new URLSearchParams(window.location.search).get('create') === '1') {
+        openCreateModal();
+    }
 });
 
 /**

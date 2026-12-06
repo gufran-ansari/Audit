@@ -205,7 +205,7 @@ $csrfToken = CsrfMiddleware::getToken() ?: CsrfMiddleware::generateToken();
                 var feed = document.getElementById('activityFeed');
                 if (!feed) return;
 
-                fetch('routes/dashboard.php?action=activity&limit=15')
+                fetch('/api/dashboard?action=activity&limit=15')
                     .then(function (r) { return r.json(); })
                     .then(function (data) {
                         if (!data.success || !data.activity || data.activity.length === 0) {

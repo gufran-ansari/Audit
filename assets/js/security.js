@@ -745,7 +745,7 @@
                 btn.textContent = '✓ Saved';
                 setTimeout(function () { btn.textContent = originalText; }, 2000);
             } else {
-                var err = res.errors ? Object.values(res.errors).join(', ') : 'Save failed';
+                var err = res.error || (res.errors ? Object.values(res.errors).join(', ') : 'Save failed');
                 alert(err);
                 btn.textContent = originalText;
             }
@@ -887,7 +887,20 @@
         content.innerHTML = html;
 
         document.getElementById('saveSiemBtn').addEventListener('click', function () {
-            saveSiemSettings(document.getElementById('siemWebhook').value, this);
+            var btn = this;
+            var originalText = btn.textContent;
+            btn.textContent = 'Saving...';
+            btn.disabled = true;
+            saveSiemSettings(document.getElementById('siemWebhook').value, function (res) {
+                btn.disabled = false;
+                if (res && res.success) {
+                    btn.textContent = '✓ Saved';
+                    setTimeout(function () { btn.textContent = originalText; }, 2000);
+                } else {
+                    btn.textContent = originalText;
+                    alert((res && res.error) || 'Save failed');
+                }
+            });
         });
         document.getElementById('testSiemBtn').addEventListener('click', function () {
             sendTestNotification('siem', this);
@@ -900,14 +913,6 @@
             .then(function (r) { return r.json(); })
             .then(function (data) { if (callback) callback(data); })
             .catch(function () { if (callback) callback(null); });
-    }
-
-    function loadEvents(page, callback) {
-        // Used by events tab
-    }
-
-    function loadAnomalies(callback) {
-        // Used by anomalies tab
     }
 
     function loadThresholds(callback) {
@@ -936,10 +941,6 @@
             .then(function (r) { return r.json(); })
             .then(function (data) { if (callback) callback(data.settings); })
             .catch(function () { if (callback) callback(null); });
-    }
-
-    function saveNotificationSettings(type, value, callback) {
-        // Handled inline in renderNotificationsTab
     }
 
     function loadSiemSettings(callback) {

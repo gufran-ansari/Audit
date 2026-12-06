@@ -506,7 +506,8 @@ async function loadAuditSummary() {
         const project = data.summary.project;
         
         // Update the page stats section if it exists
-        const statsContainer = document.getElementById('pagesStats');
+        // Own container: #pagesStats belongs to project-pages.js (URL stats)
+        const statsContainer = document.getElementById('auditSummaryStats');
         if (statsContainer && project) {
             statsContainer.innerHTML = `
                 <div class="grid grid-cols-2 md:grid-cols-6 gap-4">

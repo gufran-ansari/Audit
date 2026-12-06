@@ -208,19 +208,38 @@ class ProjectRepository
      */
     public function getStats(int $projectId): array
     {
-        // Placeholder for future URL statistics
-        // Now integrated with actual page counts
-        $query = "SELECT COUNT(*) as total_urls FROM project_pages WHERE project_id = :project_id";
-        $result = $this->db->query($query, ['project_id' => $projectId]);
-        $totalUrls = $result ? (int)$result[0]['total_urls'] : 0;
-        
+        // Each active page counted once by its worst module result
+        $query = "SELECT
+                    COUNT(*) AS total_urls,
+                    SUM(w.worst = 'PASS') AS passed,
+                    SUM(w.worst = 'WARNING') AS warnings,
+                    SUM(w.worst IN ('FAIL', 'ERROR')) AS failed,
+                    SUM(pp.page_status = 'processing') AS processing,
+                    MAX(w.last_checked) AS last_audit
+                  FROM project_pages pp
+                  LEFT JOIN (
+                      SELECT project_page_id,
+                             CASE
+                                 WHEN SUM(result_status = 'ERROR') > 0 THEN 'ERROR'
+                                 WHEN SUM(result_status = 'FAIL') > 0 THEN 'FAIL'
+                                 WHEN SUM(result_status = 'WARNING') > 0 THEN 'WARNING'
+                                 WHEN SUM(result_status = 'PASS') > 0 THEN 'PASS'
+                             END AS worst,
+                             MAX(checked_at) AS last_checked
+                      FROM page_audit_results
+                      GROUP BY project_page_id
+                  ) w ON w.project_page_id = pp.id
+                  WHERE pp.project_id = :project_id AND pp.url_status = 'active'";
+        $r = $this->db->query($query, ['project_id' => $projectId]);
+        $r = $r ? $r[0] : [];
+
         return [
-            'total_urls' => $totalUrls,
-            'passed' => 0,
-            'failed' => 0,
-            'warnings' => 0,
-            'processing' => 0,
-            'last_audit' => null
+            'total_urls' => (int) ($r['total_urls'] ?? 0),
+            'passed' => (int) ($r['passed'] ?? 0),
+            'failed' => (int) ($r['failed'] ?? 0),
+            'warnings' => (int) ($r['warnings'] ?? 0),
+            'processing' => (int) ($r['processing'] ?? 0),
+            'last_audit' => $r['last_audit'] ?? null
         ];
     }
 }

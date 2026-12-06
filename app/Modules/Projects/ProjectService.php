@@ -284,6 +284,12 @@ class ProjectService
         $projects = $this->repository->getAll($filters, $page, $perPage);
         $total = $this->repository->getTotalCount($filters);
 
+        // The project cards show per-project stats
+        foreach ($projects as &$project) {
+            $project['stats'] = $this->repository->getStats((int) $project['id']);
+        }
+        unset($project);
+
         return [
             'projects' => $projects,
             'pagination' => [

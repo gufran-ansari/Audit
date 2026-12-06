@@ -269,15 +269,8 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     
-    // Form submission
-    if (createProjectForm) {
-        createProjectForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-            console.log('Project creation form submitted');
-            // MODULE ATTACHMENT POINT: Actual form submission logic
-            closeModal();
-        });
-    }
+    // Form submission is handled by projects.js (closing the modal here hid
+    // its validation errors before the request finished).
     
     // ============================================
     // Initialize

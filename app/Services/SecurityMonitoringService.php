@@ -74,17 +74,23 @@ class SecurityMonitoringService
         $configured = [];
 
         foreach ($defaults as $eventType => $default) {
-            $key = "security_alert_{$eventType}";
-            $value = $this->settings->get($key);
-            
-            if ($value) {
-                $decoded = json_decode($value, true);
-                if (is_array($decoded)) {
-                    $configured[$eventType] = array_merge($default, $decoded);
-                    continue;
+            $config = $default;
+
+            // Legacy format: one JSON blob per event type
+            $legacy = $this->settings->get("security_alert_{$eventType}");
+            if ($legacy && is_array($decoded = json_decode($legacy, true))) {
+                $config = array_merge($config, $decoded);
+            }
+
+            // Seeded format (install.sql): security_alert_<type>_<field>
+            foreach (['max_events', 'window_seconds', 'cooldown_seconds'] as $field) {
+                $value = $this->settings->get("security_alert_{$eventType}_{$field}");
+                if ($value !== null && $value !== '' && is_numeric($value)) {
+                    $config[$field] = (int) $value;
                 }
             }
-            $configured[$eventType] = $default;
+
+            $configured[$eventType] = $config;
         }
 
         return $configured;
@@ -100,10 +106,13 @@ class SecurityMonitoringService
             return false;
         }
 
-        $merged = array_merge($defaults[$eventType], $config);
-        $key = "security_alert_{$eventType}";
-        
-        return $this->settings->getRepository()->set($key, json_encode($merged));
+        $repo = $this->settings->getRepository();
+        foreach (['max_events', 'window_seconds', 'cooldown_seconds'] as $field) {
+            if (isset($config[$field])) {
+                $repo->set("security_alert_{$eventType}_{$field}", (string) (int) $config[$field]);
+            }
+        }
+        return true;
     }
 
     /**
@@ -313,7 +322,58 @@ class SecurityMonitoringService
     /**
      * Send email alert
      */
-    private function sendEmailAlert(array $alert, array $recipients): void
+    /**
+     * Called for every logged security event: forwards it to the SIEM (if
+     * configured) and fires an alert when the event type crosses its threshold.
+     */
+    public function handleSecurityEvent(string $eventType, array $event): void
+    {
+        $this->forwardToSiem($event);
+
+        $thresholds = $this->getConfiguredThresholds();
+        if (!isset($thresholds[$eventType])) {
+            return;
+        }
+        $window = (int) $thresholds[$eventType]['window_seconds'];
+        $r = $this->db->query(
+            "SELECT COUNT(*) AS cnt FROM activity_log
+             WHERE action = :action AND created_at >= DATE_SUB(NOW(), INTERVAL :win SECOND)",
+            ['action' => 'security.' . $eventType, 'win' => $window]
+        );
+        $count = (int) ($r[0]['cnt'] ?? 0);
+
+        if ($this->evaluateThreshold($eventType, $count, $window)) {
+            $this->recordAlertFired($eventType, ['event_count' => $count, 'window_seconds' => $window]);
+            $this->sendAlertNotifications([
+                'type' => $eventType,
+                'severity' => $thresholds[$eventType]['severity'] ?? 'high',
+                'message' => "{$count} {$eventType} events in the last {$window} seconds",
+                'event_count' => $count,
+                'window_seconds' => $window,
+                'timestamp' => date('c'),
+            ]);
+        }
+    }
+
+    /**
+     * Send a sample event to the configured SIEM webhook (settings test button).
+     */
+    public function sendTestSiemEvent(): bool
+    {
+        $siemUrl = $this->settings->get('security_siem_webhook');
+        if (!$siemUrl || !$this->isValidWebhookUrl($siemUrl)) {
+            return false;
+        }
+        $this->forwardToSiem([
+            'action' => 'security.test_event',
+            'description' => 'Test event from Audit withGufran Security Monitoring',
+            'created_at' => date('c'),
+            'metadata' => json_encode(['test' => true]),
+        ]);
+        return true;
+    }
+
+    public function sendEmailAlert(array $alert, array $recipients): void
     {
         // Use existing mail infrastructure if available
         $subject = "[Security Alert] {$alert['type']} - {$alert['severity']}";
@@ -348,7 +408,7 @@ class SecurityMonitoringService
     /**
      * Send webhook alert
      */
-    private function sendWebhookAlert(array $alert, array $webhooks): void
+    public function sendWebhookAlert(array $alert, array $webhooks): void
     {
         $payload = [
             'timestamp' => date('c'),
@@ -368,7 +428,7 @@ class SecurityMonitoringService
     /**
      * Validate webhook URL against SSRF
      */
-    private function isValidWebhookUrl(string $url): bool
+    public function isValidWebhookUrl(string $url): bool
     {
         if (!filter_var($url, FILTER_VALIDATE_URL)) {
             return false;

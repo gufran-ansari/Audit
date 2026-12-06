@@ -475,6 +475,12 @@ $sitemapStats = $sitemapService->getSitemapStats($project['id']);
                             <!-- Populated by loadHealthPanel() -->
                         </div>
                         
+                        <!-- Audit result summary (project-audits.js) -->
+                        <div id="auditSummaryStats" class="px-6 py-4 bg-gray-50 border-b border-gray-200 empty:hidden"></div>
+
+                        <!-- Manual override summary (overrides.js) -->
+                        <div id="overrideSummaryCards" class="px-6 py-3 bg-white border-b border-gray-200 flex flex-wrap gap-2 empty:hidden"></div>
+
                         <!-- URL Stats -->
                         <div id="pagesStats" class="px-6 py-4 bg-gray-50 border-b border-gray-200">
                             <!-- Stats will be loaded here -->

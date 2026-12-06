@@ -169,6 +169,8 @@
             btn.addEventListener('click', function () {
                 switch (this.dataset.action) {
                     case 'create_project':
+                        window.location.href = 'projects.php?create=1';
+                        break;
                     case 'import_sitemap':
                     case 'run_audit':
                     case 'retry_failed':
