@@ -4,37 +4,20 @@ A production-ready SEO audit platform. Crawl sitemaps, audit pages across 7 modu
 
 ## Requirements
 
-- PHP 8.0+
+- PHP 8.0+ with `pdo_mysql`, `curl`, `dom`, `xml`, `mbstring`, `zlib`, `iconv`
 - MySQL 5.7+ / MariaDB 10.3+
-- Apache with mod_rewrite (shared hosting compatible)
-- cURL extension enabled
+- Apache with mod_rewrite (or LiteSpeed), served from the domain root
 
 ## Quick Start
 
 ```bash
-# 1. Clone and configure
-cp .env.example .env
-# Edit .env with your database credentials and APP_URL
-
-# 2. Create database and import unified schema
-#    - Create a database in MySQL/MariaDB (e.g., via phpMyAdmin)
-#    - Select the database in phpMyAdmin
-#    - Import database/install.sql
-#    OR via command line:
-# mysql -u root -p < database/install.sql
-
-# 3. Set permissions
+cp .env.example .env            # set APP_URL and DB_* values
+mysql -u USER -p DB_NAME < database/install.sql
 chmod 755 storage/cache storage/logs storage/rate_limits
-
-# 4. Set up cron (if available)
-# Add to crontab:
-# * * * * * php /path/to/Audit/cron/process_jobs.php >> /path/to/Audit/storage/logs/cron.log 2>&1
-# 0 3 * * * php /path/to/Audit/cron/maintenance.php >> /path/to/Audit/storage/logs/maintenance.log 2>&1
-
-# 5. Login
-# Default: admin@auditwithgufran.com / admin123
-# CHANGE THIS IMMEDIATELY after first login.
 ```
+
+Log in with `admin@auditwithgufran.com` / `admin123` and change the password immediately.
+See [DEPLOY.md](DEPLOY.md) for cron, upgrades of existing databases and the security checklist.
 
 ## Architecture
 
@@ -119,7 +102,7 @@ Key environment variables:
 | Every minute | `cron/process_jobs.php` | Process audit job queue |
 | Daily at 3am | `cron/maintenance.php` | Cache cleanup, log rotation |
 
-On shared hosting without cron, jobs can be triggered via `POST /api/jobs` with `action=process` and CSRF token.
+Without cron, the project page triggers `POST /api/jobs` (`action=process`) while a job is active.
 
 ## Security
 
@@ -145,9 +128,9 @@ All admin endpoints require authentication. Public report endpoints require vali
 | `/api/overrides` | Yes | Manual overrides |
 | `/api/settings` | Super Admin | System settings |
 | `/api/dashboard` | Yes | Dashboard data |
-| `report.php` | No | Public report page |
-| `/api/reports` | No | Paginated report data |
-| `/api/reports` | No | CSV/PDF export |
+| `/report/<slug>` | No (public reports) | Public report page |
+| `/report/<slug>/api` | No (public reports) | Paginated report data |
+| `/report/<slug>/export?format=csv\|pdf` | No (public reports) | CSV/PDF export |
 
 ## License
 

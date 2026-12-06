@@ -1,18 +1,25 @@
 # Deployment Guide
 
-## Shared Hosting Deployment
+## Requirements
 
-### 1. Upload Files
+- PHP 8.0+ with extensions: `pdo_mysql`, `curl`, `dom`, `xml` (XMLReader, SimpleXML), `mbstring`, `json`, `openssl`, `zlib` (gzip sitemaps), `iconv` (PDF text)
+- MySQL 5.7+/8.0 or MariaDB 10.3+
+- Apache (mod_rewrite, AllowOverride All) or LiteSpeed. The app must be served from the **domain root** (e.g. `https://audit.example.com/`), not a subfolder: URLs such as `/api/...` and `/report/<slug>` are absolute.
 
-Upload the entire project to your hosting (e.g., `public_html/audit/` or root).
+On Ubuntu/Debian: `sudo apt install php8.3-mysql php8.3-curl php8.3-xml php8.3-mbstring`
 
-### 2. Configure Environment
+## 1. Upload files
+
+Upload the project so that `index.php` is in the web root of the (sub)domain.
+
+## 2. Configure environment
 
 ```bash
 cp .env.example .env
 ```
 
 Edit `.env`:
+
 ```
 APP_ENV=production
 APP_DEBUG=false
@@ -22,83 +29,63 @@ DB_DATABASE=your_db_name
 DB_USERNAME=your_db_user
 DB_PASSWORD=your_db_pass
 SESSION_SECURE=true
+TRUSTED_PROXIES=          # only if PHP sits behind a reverse proxy / load balancer
 ```
 
-### 3. Database Setup
+`.env` must contain only configuration. Do not keep API keys or other secrets in comments.
 
-Import migrations via phpMyAdmin or CLI:
+## 3. Database
 
-```sql
--- Run in order:
-source migrations.sql;
-source migrations_phase4_part3.sql;
-source migrations_phase5_part2.sql;
-source migrations_phase6_part1.sql;
-source migrations_phase6_part2.sql;
-source migrations_phase7_part1.sql;
-source migrations_phase8_part1.sql;
-source migrations_phase8_part2.sql;
-source migrations_phase8_part3.sql;
-source migrations_phase9_part1.sql;
-source migrations_phase14_part1.sql;
-```
+**New installation:** create an empty database and import `database/install.sql` (phpMyAdmin → Import, or `mysql -u USER -p DB_NAME < database/install.sql`). It creates all tables and seeds the super admin and default settings.
 
-### 4. Directory Permissions
+**Existing installation (upgrade):** back up the database, then run once from the project folder:
 
 ```bash
-chmod 755 storage/
-chmod 755 storage/cache/
-chmod 755 storage/logs/
-chmod 755 storage/rate_limits/
+php database/migrate_2026_12_fixes.php
 ```
 
-### 5. Cron Setup (if available)
+It is idempotent: it adds `notification_reads`, keeps override history when an override is removed, stops `last_seen_at` auto-updating, creates `activity_log` if missing and seeds the security monitoring settings.
+
+The old `database/migrations*.sql` files are historical; use `install.sql` for new databases. (Some use MariaDB-only `IF NOT EXISTS` syntax.)
+
+## 4. Directory permissions
+
+```bash
+chmod 755 storage storage/cache storage/logs storage/rate_limits
+```
+
+The web server user must be able to write to them.
+
+## 5. Cron (recommended)
 
 ```
 * * * * * php /path/to/audit/cron/process_jobs.php >> /path/to/audit/storage/logs/cron.log 2>&1
 0 3 * * * php /path/to/audit/cron/maintenance.php >> /path/to/audit/storage/logs/maintenance.log 2>&1
 ```
 
-If cron is not available, the job processor can be triggered via the dashboard.
+Without cron, audits still progress while the project page is open: the page asks the server to process the next batch every few seconds. A job pauses itself after about 55 seconds and is re-queued automatically.
 
-### 6. Security Checklist
+## 6. First login
 
-- [ ] Change default admin password immediately
-- [ ] Set `APP_DEBUG=false`
-- [ ] Set `SESSION_SECURE=true` (if HTTPS)
-- [ ] Verify `.htaccess` blocks access to sensitive directories
-- [ ] Test that `/config/`, `/app/`, `/database/`, `/.env` return 403
-- [ ] Generate a unique `APP_KEY` (any random 32+ char string)
+- Email: `admin@auditwithgufran.com`
+- Password: `admin123`
 
-### 7. Verify Installation
+**Change the password immediately** (Settings → Admins).
 
-1. Visit your domain — should show the login page
-2. Login with default credentials
-3. Change password in Settings
-4. Create a test project
-5. Verify cron is processing jobs (check storage/logs/cron.log)
+## 7. Security checklist
 
-## Production Checklist
-
-| Item | Status |
-|------|--------|
-| APP_DEBUG = false | Required |
-| APP_URL = full HTTPS URL | Required |
-| SESSION_SECURE = true | Required (HTTPS) |
-| Default password changed | Required |
-| .htaccess security rules active | Required |
-| storage/ directories writable | Required |
-| Cron configured | Recommended |
-| Error logging to file | Auto (production) |
-| PHP 8.0+ | Required |
-| MySQL 5.7+ | Required |
+- [ ] Default password changed
+- [ ] `APP_DEBUG=false`
+- [ ] `SESSION_SECURE=true` (HTTPS)
+- [ ] `/.env`, `/config/`, `/app/`, `/database/`, `/storage/`, `/docs/` and `/database/install.sql` return 403
+- [ ] `TRUSTED_PROXIES` set only if a proxy actually sits in front of PHP (otherwise login rate limits can be bypassed with a fake `X-Forwarded-For`)
 
 ## Troubleshooting
 
-**500 Error on first load**: Check `.env` database credentials and that the database exists.
+**"Something went wrong" on every page**: database connection failed. Check the `DB_*` values and look at `storage/logs/errors.log`.
 
-**CSRF Token Mismatch**: Ensure session cookies are working. Check `SESSION_SECURE` matches your HTTPS status.
+**CSRF token mismatch**: session cookies are not working. `SESSION_SECURE=true` requires HTTPS.
 
-**Jobs not processing**: Verify cron is set up, or manually trigger via `POST /api/jobs` with `action=process` and CSRF token.
+**Jobs not progressing**: check `storage/logs/cron.log`, or keep the project page open.
 
-**Permission denied on storage/**: Run `chmod -R 755 storage/`.
+**Report export returns 403**: the server must honour the `[END]` rewrite flag (Apache 2.3.9+ / LiteSpeed).

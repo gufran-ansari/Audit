@@ -11,6 +11,9 @@
 
 return [
     /*
+     * NOTE: 'default_modules', 'execution_order' and 'modules' below are
+     * informational; module definitions and order come from ModuleRegistry.
+     *
      * Default modules selected when none specified.
      * Uses module short keys (see ModuleRegistry).
      */
@@ -58,7 +61,7 @@ return [
         'timeout' => 30,            // seconds
         'max_redirects' => 5,
         'user_agent' => 'AuditWithGufran/1.0 (SEO Audit Bot)',
-        'verify_ssl' => false,
+        // SSL certificates are always verified (SecureUrlFetcher); not configurable.
         'cache_enabled' => true,    // reuse a page within one execution
         'max_cache_entries' => 50,  // in-memory cache cap (shared hosting friendly)
     ],
