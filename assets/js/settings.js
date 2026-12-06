@@ -19,6 +19,7 @@
         audit: { label: 'Audit Engine', icon: 'bi-cpu', description: 'Batch sizes, timeouts, and module configuration' },
         reports: { label: 'Reports', icon: 'bi-file-earmark-text', description: 'Report visibility, branding, and export options' },
         security: { label: 'Security', icon: 'bi-shield-lock', description: 'Session, login, and password policies' },
+        mail: { label: 'Email', icon: 'bi-envelope', description: 'SMTP server for password reset links and verification codes. Blank fields fall back to MAIL_* in .env.' },
         system: { label: 'System', icon: 'bi-hdd-rack', description: 'Version and system-level configuration' }
     };
 
@@ -168,11 +169,7 @@
 
         var html = '<div class="space-y-6">';
 
-        // Header
-        html += '<div class="flex items-center justify-between">';
-        html += '<div><h2 class="text-2xl font-bold text-gray-800">Settings</h2>';
-        html += '<p class="text-sm text-gray-500 mt-1">Configure your application settings</p></div>';
-        html += '</div>';
+        html += '<p class="text-gray-600 dark:text-gray-400">Application-wide configuration. User accounts are managed on the <a class="text-indigo-700 hover:underline" href="/users.php">Users</a> page.</p>';
 
         // Tab navigation
         html += '<div class="border-b border-gray-200">';
@@ -185,9 +182,6 @@
             html += '<i class="bi ' + c.icon + ' mr-1.5"></i>' + c.label;
             html += '</button>';
         }
-        // Admin tab
-        html += '<button class="settings-tab whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 transition" data-cat="admins">';
-        html += '<i class="bi bi-people mr-1.5"></i>Admins</button>';
         // System info tab
         html += '<button class="settings-tab whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 transition" data-cat="sysinfo">';
         html += '<i class="bi bi-info-circle mr-1.5"></i>System Info</button>';
@@ -233,7 +227,7 @@
 
     function renderCategoryTab(container, category, settings) {
         var meta = CATEGORIES[category] || { label: category, description: '' };
-        var html = '<div class="bg-white rounded-xl border border-gray-200 shadow-sm">';
+        var html = '<div class="sheet">';
         html += '<div class="px-6 py-4 border-b border-gray-200">';
         html += '<h3 class="text-base font-semibold text-gray-800">' + meta.label + ' Settings</h3>';
         html += '<p class="text-xs text-gray-500 mt-0.5">' + meta.description + '</p>';
@@ -249,11 +243,36 @@
         }
 
         html += '</div>';
-        html += '<div class="px-6 py-4 border-t border-gray-100 flex justify-end">';
-        html += '<button class="save-settings-btn px-5 py-2 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700 transition" data-cat="' + category + '">Save Changes</button>';
+        html += '<div class="px-6 py-4 border-t border-gray-100 flex flex-wrap items-center justify-end gap-2">';
+        if (category === 'mail') {
+            html += '<span class="text-sm text-gray-500 mr-auto" id="mailTestStatus" aria-live="polite">Save first, then send a test to your own address.</span>';
+            html += '<button type="button" class="btn btn-ghost" id="mailTestBtn"><i class="bi bi-send"></i>Send test email</button>';
+        }
+        html += '<button class="save-settings-btn btn btn-primary" data-cat="' + category + '">Save changes</button>';
         html += '</div></div>';
 
         container.innerHTML = html;
+
+        var testBtn = document.getElementById('mailTestBtn');
+        if (testBtn) {
+            testBtn.addEventListener('click', function () {
+                var status = document.getElementById('mailTestStatus');
+                testBtn.disabled = true;
+                status.textContent = 'Sending…';
+                fetch(API, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCsrfToken() },
+                    body: JSON.stringify({ action: 'mail_test' })
+                }).then(function (r) { return r.json(); }).then(function (res) {
+                    testBtn.disabled = false;
+                    status.textContent = res.success ? res.message : (res.error || 'Sending failed');
+                    status.className = 'text-sm mr-auto ' + (res.success ? 'text-green-700' : 'text-red-700');
+                }).catch(function () {
+                    testBtn.disabled = false;
+                    status.textContent = 'Network error';
+                });
+            });
+        }
 
         // Bind save
         container.querySelector('.save-settings-btn').addEventListener('click', function () {
@@ -284,7 +303,17 @@
                 html += '<input type="number" class="setting-input w-full max-w-xs px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent" data-key="' + key + '" value="' + escHtml(value) + '">';
                 break;
             case 'select':
-                html += '<input type="text" class="setting-input w-full max-w-xs px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent" data-key="' + key + '" value="' + escHtml(value) + '">';
+                if (key === 'mail_encryption') {
+                    html += '<select class="setting-input input max-w-xs" data-key="' + key + '">' +
+                        ['tls', 'ssl', 'none'].map(function (o) { return '<option value="' + o + '"' + (value === o ? ' selected' : '') + '>' + o.toUpperCase() + '</option>'; }).join('') +
+                        '</select>';
+                } else {
+                    html += '<input type="text" class="setting-input input max-w-xs" data-key="' + key + '" value="' + escHtml(value) + '">';
+                }
+                break;
+            case 'password':
+                html += '<input type="password" autocomplete="new-password" class="setting-input input max-w-md" data-key="' + key + '" value="" placeholder="' +
+                    (setting.has_value ? 'Saved. Leave blank to keep it' : 'Not set') + '">';
                 break;
             default:
                 html += '<input type="text" class="setting-input w-full max-w-md px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent" data-key="' + key + '" value="' + escHtml(value) + '">';
@@ -318,7 +347,7 @@
                 btn.textContent = '✓ Saved';
                 setTimeout(function () { btn.textContent = 'Save Changes'; }, 2000);
             } else {
-                var errMsg = res.errors ? Object.values(res.errors).join(', ') : 'Save failed';
+                var errMsg = res.errors ? Object.values(res.errors).join(', ') : (res.error || 'Save failed');
                 alert(errMsg);
             }
         });
@@ -326,7 +355,7 @@
 
     // --- Admins Tab ---
     function renderAdminsTab(container, admins) {
-        var html = '<div class="bg-white rounded-xl border border-gray-200 shadow-sm">';
+        var html = '<div class="sheet">';
         html += '<div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">';
         html += '<div><h3 class="text-base font-semibold text-gray-800">Admin Users</h3>';
         html += '<p class="text-xs text-gray-500 mt-0.5">Manage administrator accounts</p></div>';

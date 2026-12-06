@@ -100,12 +100,12 @@ function renderSitemaps(sitemaps) {
                     </div>
                     <div class="flex items-center gap-2">
                         ${sitemap.status !== 'validated' ? `
-                            <button onclick="revalidateSitemap(${sitemap.id})" class="px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" title="Re-validate">
+                            <button onclick="revalidateSitemap(${sitemap.id})" class="super-only px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" title="Re-validate">
                                 <i class="bi bi-arrow-clockwise"></i>
                             </button>
                         ` : ''}
                         ${sitemap.status === 'validated' && sitemap.total_urls === 0 ? `
-                            <button onclick="importUrls(${sitemap.id})" class="px-3 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700" title="Import URLs">
+                            <button onclick="importUrls(${sitemap.id})" class="super-only px-3 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700" title="Import URLs">
                                 <i class="bi bi-download"></i>
                             </button>
                         ` : ''}
@@ -114,7 +114,7 @@ function renderSitemaps(sitemaps) {
                                 <i class="bi bi-list-ul"></i>
                             </button>
                         ` : ''}
-                        <button onclick="deleteSitemap(${sitemap.id})" class="px-3 py-2 text-sm font-medium text-red-600 bg-white border border-red-300 rounded-lg hover:bg-red-50" title="Delete">
+                        <button onclick="deleteSitemap(${sitemap.id})" class="super-only px-3 py-2 text-sm font-medium text-red-600 bg-white border border-red-300 rounded-lg hover:bg-red-50" title="Delete">
                             <i class="bi bi-trash"></i>
                         </button>
                     </div>

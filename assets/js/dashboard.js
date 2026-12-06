@@ -85,129 +85,124 @@
     }
 
     function renderOverview(container, data) {
-        var s = data.stats;
+        var s = data.stats || {};
+        var findings = data.findings || { modules: [], projects: [] };
         var html = '';
 
-        // Stats row
-        html += '<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">';
-        html += statCard('Projects', s.total_projects, 'bi-folder', 'indigo');
-        html += statCard('URLs', s.total_pages, 'bi-link-45deg', 'blue');
-        html += statCard('Audits', s.total_audits, 'bi-clipboard-check', 'green');
-        html += statCard('Overrides', s.total_overrides, 'bi-pencil-square', 'purple');
+        // One-line summary under the greeting
+        var summary = document.getElementById('dashSummary');
+        if (summary) {
+            summary.textContent = (s.total_projects || 0) === 0
+                ? 'No projects yet. A Super Admin can create one and give you access.'
+                : (s.issue_pages || 0) + ' ' + plural(s.issue_pages, 'page needs', 'pages need') + ' attention across ' +
+                  (s.total_projects || 0) + ' ' + plural(s.total_projects, 'project', 'projects') + '.';
+        }
+
+        // Ledger: four figures separated by rules (not cards)
+        html += '<dl class="sheet grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-gray-200 dark:divide-gray-800">';
+        html += figure('Active projects', s.total_projects, '');
+        html += figure('URLs tracked', s.total_pages, '');
+        html += figure('Pages with issues', s.issue_pages, (s.issue_pages || 0) > 0 ? 'text-red-700 dark:text-red-400' : '');
+        html += figure('Manual overrides', s.total_overrides, '');
+        html += '</dl>';
+
+        html += '<div class="grid grid-cols-1 xl:grid-cols-3 gap-5 mt-5">';
+
+        // Findings sheet
+        html += '<section class="sheet xl:col-span-2 overflow-hidden" aria-labelledby="findingsTitle">';
+        html += '<div class="px-5 pt-4 pb-3 flex items-end justify-between gap-3 border-b border-gray-200 dark:border-gray-800">';
+        html += '<div><p class="eyebrow">Findings</p><h3 id="findingsTitle" class="text-base font-bold mt-0.5">Pages failing each check</h3></div>';
+        html += '<p class="text-xs text-gray-500 hidden sm:flex items-center gap-3">' +
+                '<span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-red-600 inline-block"></i>fail</span>' +
+                '<span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-amber-500 inline-block"></i>warning</span>' +
+                '<span class="inline-flex items-center gap-1"><i class="bi bi-check2 text-green-700"></i>clean</span></p>';
         html += '</div>';
 
-        // Quick Actions
-        html += '<div class="mb-6">';
-        html += '<h3 class="text-sm font-semibold text-gray-600 dark:text-gray-400 mb-3 uppercase tracking-wide">Quick Actions</h3>';
-        html += '<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">';
-        html += quickAction('Create Project', 'bi-plus-circle', 'indigo');
-        html += quickAction('Import Sitemap', 'bi-upload', 'blue');
-        html += quickAction('Run Audit', 'bi-play-circle', 'green');
-        html += quickAction('Open Reports', 'bi-file-earmark-text', 'purple');
-        html += quickAction('Retry Failed', 'bi-arrow-clockwise', 'orange');
-        html += quickAction('Settings', 'bi-gear', 'gray');
+        if (!findings.projects.length) {
+            html += '<div class="px-5 py-12 text-center"><p class="text-gray-500 text-sm">No audited projects yet.</p>' +
+                    '<a href="projects.php" class="btn btn-ghost mt-4">Go to projects</a></div>';
+        } else {
+            html += '<div class="overflow-x-auto"><table class="w-full text-sm">';
+            html += '<thead><tr class="border-b border-gray-200 dark:border-gray-800"><th scope="col" class="text-left px-5 py-2.5 eyebrow font-normal">Project</th>';
+            findings.modules.forEach(function (m) {
+                html += '<th scope="col" class="px-2 py-2.5 eyebrow font-normal text-center" title="' + esc(m.label) + '">' + esc(m.short) + '</th>';
+            });
+            html += '</tr></thead><tbody>';
+            findings.projects.forEach(function (p) {
+                html += '<tr class="border-b border-gray-100 dark:border-gray-800 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-900 cursor-pointer" data-href="project.php?uuid=' + encodeURIComponent(p.uuid) + '">';
+                html += '<th scope="row" class="text-left px-5 py-3 font-normal"><a class="font-semibold hover:underline" href="project.php?uuid=' + encodeURIComponent(p.uuid) + '">' + esc(p.project_name) + '</a>' +
+                        '<span class="block font-mono text-xs text-gray-500 truncate max-w-[18rem]">' + esc(p.primary_domain) + ' · ' + Number(p.total_pages || 0).toLocaleString() + ' URLs</span></th>';
+                findings.modules.forEach(function (m) {
+                    html += '<td class="px-2 py-3 text-center">' + cell(p.cells ? p.cells[m.module_name] : null, m.label) + '</td>';
+                });
+                html += '</tr>';
+            });
+            html += '</tbody></table></div>';
+        }
+        html += '</section>';
+
+        // Right column: jobs + reports
+        html += '<div class="space-y-5">';
+
+        html += '<section class="sheet p-5" aria-labelledby="jobsTitle"><p class="eyebrow">Audit jobs</p><h3 id="jobsTitle" class="text-base font-bold mt-0.5">Queue</h3>';
+        html += '<div class="grid grid-cols-2 gap-3 mt-4">';
+        html += jobTile('Running or queued', data.running_jobs ? data.running_jobs.count : 0, 'bi-arrow-repeat', 'text-indigo-700 dark:text-indigo-300');
+        html += jobTile('Failed', data.failed_jobs ? data.failed_jobs.count : 0, 'bi-x-octagon', (data.failed_jobs && data.failed_jobs.count) ? 'text-red-700 dark:text-red-400' : '');
+        html += '</div></section>';
+
+        html += '<section class="sheet" aria-labelledby="reportsTitle"><div class="px-5 pt-4 pb-3"><p class="eyebrow">Client reports</p><h3 id="reportsTitle" class="text-base font-bold mt-0.5">Recently updated</h3></div>';
+        if (!data.recent_reports || !data.recent_reports.length) {
+            html += '<p class="px-5 pb-5 text-sm text-gray-500">No reports yet. Open a project and choose Report to create one.</p>';
+        } else {
+            html += '<ul class="divide-y divide-gray-100 dark:divide-gray-800 border-t border-gray-100 dark:border-gray-800">';
+            data.recent_reports.slice(0, 5).forEach(function (r) {
+                var pub = r.visibility === 'public';
+                html += '<li><a class="px-5 py-3 flex items-center justify-between gap-3 hover:bg-gray-50 dark:hover:bg-gray-900" href="/report/' + encodeURIComponent(r.report_slug) + '" target="_blank" rel="noopener">' +
+                        '<span class="min-w-0"><span class="block text-sm truncate">' + esc(r.project_name) + '</span>' +
+                        '<span class="block font-mono text-xs text-gray-500 truncate">/report/' + esc(r.report_slug) + '</span></span>' +
+                        '<span class="pill ' + (pub ? 'pill-active' : 'pill-inactive') + '">' + (pub ? 'Public' : 'Private') + '</span></a></li>';
+            });
+            html += '</ul>';
+        }
+        html += '</section>';
+
         html += '</div></div>';
-
-        // Two-column layout: Recent Projects + Jobs
-        html += '<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">';
-
-        // Recent Projects
-        html += '<div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">';
-        html += '<div class="px-5 py-3 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between">';
-        html += '<h4 class="text-sm font-semibold text-gray-800 dark:text-gray-200">Recent Projects</h4>';
-        html += '<span class="text-xs text-gray-400">' + (data.recent_projects.length) + ' latest</span>';
-        html += '</div>';
-        html += '<div class="divide-y divide-gray-50 dark:divide-gray-700">';
-        if (data.recent_projects.length === 0) {
-            html += '<p class="px-5 py-4 text-xs text-gray-400">No projects yet.</p>';
-        }
-        for (var i = 0; i < data.recent_projects.length; i++) {
-            var p = data.recent_projects[i];
-            html += '<div class="px-5 py-3 flex items-center justify-between">';
-            html += '<div class="min-w-0"><p class="text-sm font-medium text-gray-800 dark:text-gray-200 truncate">' + esc(p.project_name) + '</p>';
-            html += '<p class="text-xs text-gray-400 truncate">' + esc(p.primary_domain) + '</p></div>';
-            html += '<span class="text-[10px] text-gray-400 flex-shrink-0 ml-2">' + timeAgo(p.created_at) + '</span>';
-            html += '</div>';
-        }
-        html += '</div></div>';
-
-        // Jobs status
-        html += '<div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">';
-        html += '<div class="px-5 py-3 border-b border-gray-100 dark:border-gray-700">';
-        html += '<h4 class="text-sm font-semibold text-gray-800 dark:text-gray-200">Job Status</h4>';
-        html += '</div>';
-        html += '<div class="p-5 space-y-4">';
-        html += jobRow('Running', data.running_jobs.count, 'blue', 'bi-arrow-repeat');
-        html += jobRow('Failed', data.failed_jobs.count, 'red', 'bi-x-circle');
-        html += '</div>';
-
-        // Recent Reports
-        if (data.recent_reports.length > 0) {
-            html += '<div class="px-5 pb-4 pt-2 border-t border-gray-100 dark:border-gray-700">';
-            html += '<p class="text-xs font-medium text-gray-500 mb-2">Recent Reports</p>';
-            for (var j = 0; j < Math.min(data.recent_reports.length, 3); j++) {
-                var r = data.recent_reports[j];
-                html += '<div class="flex items-center justify-between py-1">';
-                html += '<span class="text-xs text-gray-700 dark:text-gray-300 truncate">' + esc(r.project_name) + '</span>';
-                html += '<span class="text-[10px] px-1.5 py-0.5 rounded bg-' + (r.visibility === 'public' ? 'green' : 'gray') + '-100 text-' + (r.visibility === 'public' ? 'green' : 'gray') + '-700">' + r.visibility + '</span>';
-                html += '</div>';
-            }
-            html += '</div>';
-        }
-        html += '</div>';
-
-        html += '</div>';
 
         container.innerHTML = html;
 
-        bindQuickActions(container);
-    }
-
-    // Wire dashboard quick-action buttons to real destinations/behaviours.
-    function bindQuickActions(container) {
-        container.querySelectorAll('.quick-action').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                switch (this.dataset.action) {
-                    case 'create_project':
-                        window.location.href = 'projects.php?create=1';
-                        break;
-                    case 'import_sitemap':
-                    case 'run_audit':
-                    case 'retry_failed':
-                    case 'open_reports':
-                        window.location.href = 'projects.php';
-                        break;
-                    case 'settings':
-                        window.location.href = 'settings.php';
-                        break;
-                    default:
-                        break;
-                }
+        container.querySelectorAll('tr[data-href]').forEach(function (tr) {
+            tr.addEventListener('click', function (e) {
+                if (!e.target.closest('a')) window.location.href = tr.dataset.href;
             });
         });
     }
 
-    function statCard(label, value, icon, color) {
-        return '<div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 shadow-sm hover:shadow-md transition-shadow">' +
-            '<div class="flex items-center justify-between">' +
-            '<div><p class="text-2xl font-bold text-gray-800 dark:text-gray-100">' + (value || 0) + '</p>' +
-            '<p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">' + label + '</p></div>' +
-            '<div class="w-10 h-10 bg-' + color + '-100 dark:bg-' + color + '-900/30 rounded-lg flex items-center justify-center">' +
-            '<i class="bi ' + icon + ' text-' + color + '-600 dark:text-' + color + '-400 text-lg"></i></div>' +
-            '</div></div>';
+    function plural(n, one, many) { return Number(n) === 1 ? one : many; }
+
+    function figure(label, value, tone) {
+        return '<div class="px-5 py-4"><dt class="eyebrow">' + label + '</dt>' +
+            '<dd class="font-display font-bold text-[2rem] leading-none mt-2 tabular-nums ' + tone + '">' + Number(value || 0).toLocaleString() + '</dd></div>';
     }
 
-    function quickAction(label, icon, color) {
-        return '<button class="quick-action bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-3 text-center hover:border-' + color + '-300 hover:shadow-sm transition group" data-action="' + label.toLowerCase().replace(/\s/g, '_') + '">' +
-            '<i class="bi ' + icon + ' text-lg text-' + color + '-500 group-hover:text-' + color + '-600 block mb-1"></i>' +
-            '<span class="text-[11px] font-medium text-gray-600 dark:text-gray-400">' + label + '</span></button>';
+    function cell(c, label) {
+        if (!c || (c.pass + c.warn + c.fail) === 0) {
+            return '<span class="text-gray-300 dark:text-gray-600" title="' + esc(label) + ': not run">–</span>';
+        }
+        if (c.fail > 0) {
+            return '<span class="inline-flex min-w-[2rem] justify-center rounded-md bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-300 font-mono text-xs font-semibold px-1.5 py-1" title="' +
+                esc(label) + ': ' + c.fail + ' failing, ' + c.warn + ' warnings">' + c.fail + '</span>';
+        }
+        if (c.warn > 0) {
+            return '<span class="inline-flex min-w-[2rem] justify-center rounded-md bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-300 font-mono text-xs font-semibold px-1.5 py-1" title="' +
+                esc(label) + ': ' + c.warn + ' warnings">' + c.warn + '</span>';
+        }
+        return '<i class="bi bi-check2 text-green-700 dark:text-green-400 text-base" title="' + esc(label) + ': all ' + c.pass + ' pages pass"></i>';
     }
 
-    function jobRow(label, count, color, icon) {
-        return '<div class="flex items-center justify-between">' +
-            '<div class="flex items-center gap-2"><i class="bi ' + icon + ' text-' + color + '-500"></i>' +
-            '<span class="text-sm text-gray-700 dark:text-gray-300">' + label + '</span></div>' +
-            '<span class="text-sm font-bold text-' + color + '-600">' + (count || 0) + '</span></div>';
+    function jobTile(label, count, icon, tone) {
+        return '<div class="rounded-lg bg-gray-50 dark:bg-gray-900 px-3 py-3"><i class="bi ' + icon + ' ' + (tone || 'text-gray-400') + '"></i>' +
+            '<p class="font-display font-bold text-2xl mt-1 tabular-nums ' + tone + '">' + Number(count || 0) + '</p>' +
+            '<p class="text-xs text-gray-500">' + label + '</p></div>';
     }
 
     // ==========================================

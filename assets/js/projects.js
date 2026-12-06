@@ -41,7 +41,7 @@ document.addEventListener('DOMContentLoaded', function() {
     loadProjects();
     initializeEventListeners();
     // Dashboard "Create project" quick action links here with ?create=1
-    if (new URLSearchParams(window.location.search).get('create') === '1') {
+    if (createProjectModal && new URLSearchParams(window.location.search).get('create') === '1') {
         openCreateModal();
     }
 });
@@ -50,20 +50,20 @@ document.addEventListener('DOMContentLoaded', function() {
  * Initialize event listeners
  */
 function initializeEventListeners() {
-    // Modal controls
-    createProjectBtn.addEventListener('click', openCreateModal);
-    closeModalBtn.addEventListener('click', closeCreateModal);
-    cancelModalBtn.addEventListener('click', closeCreateModal);
-    
-    // Close modal on backdrop click
-    createProjectModal.addEventListener('click', function(e) {
-        if (e.target === createProjectModal) {
-            closeCreateModal();
-        }
-    });
-    
-    // Form submission
-    createProjectForm.addEventListener('submit', handleCreateProject);
+    // Creating projects is Super Admin only; the modal isn't rendered for users
+    if (createProjectBtn && createProjectModal) {
+        createProjectBtn.addEventListener('click', openCreateModal);
+        closeModalBtn.addEventListener('click', closeCreateModal);
+        cancelModalBtn.addEventListener('click', closeCreateModal);
+        createProjectModal.addEventListener('click', function(e) {
+            if (e.target === createProjectModal) {
+                closeCreateModal();
+            }
+        });
+        createProjectForm.addEventListener('submit', handleCreateProject);
+    }
+
+
     
     // Search with debounce
     let searchTimeout;
@@ -129,78 +129,70 @@ function renderProjects(projects) {
     
     emptyState.classList.add('hidden');
     
-    projectsGrid.innerHTML = projects.map(project => `
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden group">
-            <div class="p-6">
-                <div class="flex items-start justify-between mb-4">
-                    <div class="flex-1 min-w-0">
-                        <h4 class="text-lg font-semibold text-gray-800 truncate group-hover:text-indigo-600 transition-colors">
-                            ${escapeHtml(project.project_name)}
-                        </h4>
-                        <p class="text-sm text-gray-600 mt-1 truncate">${escapeHtml(project.primary_domain)}</p>
-                    </div>
-                    <div class="relative">
-                        <button onclick="toggleProjectMenu(${project.id})" class="text-gray-400 hover:text-gray-600 ml-2">
-                            <i class="bi bi-three-dots-vertical"></i>
-                        </button>
-                        <div id="menu-${project.id}" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-10">
-                            <button onclick="openProject('${project.uuid}')" class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-t-lg">
-                                <i class="bi bi-box-arrow-up-right mr-2"></i>Open
-                            </button>
-                            <button onclick="editProject(${project.id})" class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                                <i class="bi bi-pencil mr-2"></i>Edit
-                            </button>
-                            ${project.project_status === 'active' ? `
-                                <button onclick="archiveProject(${project.id})" class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 rounded-b-lg">
-                                    <i class="bi bi-archive mr-2"></i>Archive
-                                </button>
-                            ` : `
-                                <button onclick="restoreProject(${project.id})" class="w-full text-left px-4 py-2 text-sm text-green-600 hover:bg-green-50 rounded-b-lg">
-                                    <i class="bi bi-arrow-counterclockwise mr-2"></i>Restore
-                                </button>
-                            `}
-                        </div>
-                    </div>
+    const isSuper = !!(window.APP && window.APP.isSuperAdmin);
+
+    projectsGrid.innerHTML = projects.map(project => {
+        const st = project.stats || {};
+        const audited = (st.passed || 0) + (st.warnings || 0) + (st.failed || 0);
+        const pct = n => audited ? Math.round((n / audited) * 1000) / 10 : 0;
+        const archived = project.project_status !== 'active';
+        const menu = isSuper ? `
+            <div class="relative">
+                <button onclick="toggleProjectMenu(${Number(project.id)})" class="top-btn -mr-2 -mt-1" aria-label="Actions for ${escapeHtml(project.project_name)}" aria-haspopup="true">
+                    <i class="bi bi-three-dots"></i>
+                </button>
+                <div id="menu-${Number(project.id)}" class="hidden absolute right-0 mt-1 w-52 sheet shadow-lg z-10 py-1 text-sm">
+                    <a href="project.php?uuid=${encodeURIComponent(project.uuid)}#access" class="flex items-center gap-2 px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-800">
+                        <i class="bi bi-people"></i>Manage access
+                    </a>
+                    ${archived
+                        ? `<button onclick="restoreProject(${Number(project.id)})" class="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-gray-50 dark:hover:bg-gray-800"><i class="bi bi-arrow-counterclockwise"></i>Restore project</button>`
+                        : `<button onclick="archiveProject(${Number(project.id)})" class="w-full flex items-center gap-2 px-3 py-2 text-left text-red-700 hover:bg-red-50 dark:hover:bg-red-950"><i class="bi bi-archive"></i>Archive project</button>`}
                 </div>
-                
-                <div class="flex items-center gap-2 mb-4">
+            </div>` : '';
+
+        return `
+        <article class="sheet flex flex-col hover:border-gray-300 dark:hover:border-gray-700 transition-colors ${archived ? 'opacity-75' : ''}">
+            <div class="p-5 flex-1">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <h3 class="font-display text-lg font-bold leading-snug truncate">
+                            <a href="project.php?uuid=${encodeURIComponent(project.uuid)}" class="hover:underline">${escapeHtml(project.project_name)}</a>
+                        </h3>
+                        <p class="font-mono text-xs text-gray-500 truncate mt-0.5">${escapeHtml(project.primary_domain)}</p>
+                    </div>
+                    ${menu}
+                </div>
+
+                <div class="flex items-baseline justify-between mt-5">
+                    <p><span class="font-display text-2xl font-bold tabular-nums">${Number(st.total_urls || 0).toLocaleString()}</span> <span class="text-xs text-gray-500">URLs</span></p>
                     ${getStatusBadge(project.project_status)}
-                    <span class="text-xs text-gray-500">${project.stats.total_urls} URLs</span>
                 </div>
-                
-                <div class="grid grid-cols-3 gap-3 mb-4">
-                    <div class="text-center p-2 bg-green-50 rounded-lg">
-                        <p class="text-lg font-bold text-green-600">${project.stats.passed}</p>
-                        <p class="text-xs text-gray-600">Passed</p>
-                    </div>
-                    <div class="text-center p-2 bg-orange-50 rounded-lg">
-                        <p class="text-lg font-bold text-orange-600">${project.stats.warnings}</p>
-                        <p class="text-xs text-gray-600">Warnings</p>
-                    </div>
-                    <div class="text-center p-2 bg-red-50 rounded-lg">
-                        <p class="text-lg font-bold text-red-600">${project.stats.failed}</p>
-                        <p class="text-xs text-gray-600">Failed</p>
-                    </div>
+
+                <div class="mt-3 h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden flex" role="img"
+                     aria-label="${audited ? `${st.passed || 0} passing, ${st.warnings || 0} with warnings, ${st.failed || 0} failing` : 'Not audited yet'}">
+                    <span class="bg-green-600" style="width:${pct(st.passed || 0)}%"></span>
+                    <span class="bg-amber-500" style="width:${pct(st.warnings || 0)}%"></span>
+                    <span class="bg-red-600" style="width:${pct(st.failed || 0)}%"></span>
                 </div>
-                
-                <p class="text-xs text-gray-500 mb-4">
-                    <i class="bi bi-clock mr-1"></i>
-                    Last updated ${formatDate(project.updated_at)}
+                <p class="mt-2 text-xs text-gray-600 dark:text-gray-400 font-mono">
+                    ${audited
+                        ? `${st.passed || 0} pass · ${st.warnings || 0} warn · <span class="${st.failed ? 'text-red-700 dark:text-red-400 font-semibold' : ''}">${st.failed || 0} fail</span>`
+                        : 'Not audited yet'}
                 </p>
-                
-                <div class="flex gap-2">
-                    <button onclick="openProject('${project.uuid}')" class="flex-1 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors">
-                        <i class="bi bi-box-arrow-up-right mr-1"></i>
-                        Open
-                    </button>
-                    <button onclick="viewReport(${Number(project.id)}, this)" class="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
-                        <i class="bi bi-file-earmark-text mr-1"></i>
-                        Report
-                    </button>
+            </div>
+            <div class="px-5 py-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-3">
+                <p class="text-xs text-gray-500 truncate">
+                    ${st.last_audit ? 'Audited ' + formatDate(st.last_audit) : 'Updated ' + formatDate(project.updated_at)}
+                    ${isSuper ? ` · <i class="bi bi-people"></i> ${Number(project.member_count || 0)}` : ''}
+                </p>
+                <div class="flex gap-1.5 flex-shrink-0">
+                    <button onclick="viewReport(${Number(project.id)}, this)" class="btn btn-ghost !px-2.5 !py-1.5 !text-xs" title="Open client report"><i class="bi bi-file-earmark-text"></i>Report</button>
+                    <a href="project.php?uuid=${encodeURIComponent(project.uuid)}" class="btn btn-primary !px-2.5 !py-1.5 !text-xs">Open</a>
                 </div>
             </div>
-        </div>
-    `).join('');
+        </article>`;
+    }).join('');
 }
 
 /**
@@ -511,12 +503,9 @@ function showError(message) {
 }
 
 function getStatusBadge(status) {
-    const badges = {
-        'active': '<span class="status-badge badge-success"><i class="bi bi-check-circle mr-1"></i>Active</span>',
-        'archived': '<span class="status-badge badge-secondary"><i class="bi bi-archive mr-1"></i>Archived</span>',
-        'paused': '<span class="status-badge badge-warning"><i class="bi bi-pause-circle mr-1"></i>Paused</span>'
-    };
-    return badges[status] || badges.active;
+    return status === 'active'
+        ? '<span class="pill pill-active">Active</span>'
+        : '<span class="pill pill-inactive">Archived</span>';
 }
 
 function formatDate(dateString) {

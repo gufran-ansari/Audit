@@ -1,0 +1,21 @@
+<?php
+/**
+ * Shared <head>. Expects: $pageTitle; optional $csrfToken.
+ */
+$e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+?>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<?php if (!empty($csrfToken)): ?>
+<meta name="csrf-token" content="<?= $e($csrfToken) ?>">
+<?php endif; ?>
+<title><?= $e($pageTitle ?? 'Audit withGufran') ?> · Audit withGufran</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Schibsted+Grotesk:wght@600;700&display=swap">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="/assets/js/tw-config.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+<link rel="stylesheet" href="/assets/css/styles.css">
+<link rel="stylesheet" href="/assets/css/app.css">

@@ -16,7 +16,7 @@ mysql -u USER -p DB_NAME < database/install.sql
 chmod 755 storage/cache storage/logs storage/rate_limits
 ```
 
-Log in with `admin@auditwithgufran.com` / `admin123` and change the password immediately.
+Log in with username `admin` (or `admin@auditwithgufran.com`) and password `admin123`, configure email in Settings → Email, and change the password from your profile immediately.
 See [DEPLOY.md](DEPLOY.md) for cron, upgrades of existing databases and the security checklist.
 
 ## Architecture

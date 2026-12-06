@@ -42,9 +42,12 @@ TRUSTED_PROXIES=          # only if PHP sits behind a reverse proxy / load balan
 
 ```bash
 php database/migrate_2026_12_fixes.php
+php database/migrate_2026_12_users.php
 ```
 
-It is idempotent: it adds `notification_reads`, keeps override history when an override is removed, stops `last_seen_at` auto-updating, creates `activity_log` if missing and seeds the security monitoring settings.
+Both are idempotent. `migrate_2026_12_users.php` adds usernames (taken from each email address), contact numbers, the `super_admin` / `user` roles (former `admin` accounts become `user`), project assignments, password reset links and email codes. Projects created by a former admin are assigned to that person and re-owned by the first Super Admin, so nobody loses access.
+
+`migrate_2026_12_fixes.php` is idempotent: it adds `notification_reads`, keeps override history when an override is removed, stops `last_seen_at` auto-updating, creates `activity_log` if missing and seeds the security monitoring settings.
 
 The old `database/migrations*.sql` files are historical; use `install.sql` for new databases. (Some use MariaDB-only `IF NOT EXISTS` syntax.)
 
@@ -65,14 +68,28 @@ The web server user must be able to write to them.
 
 Without cron, audits still progress while the project page is open: the page asks the server to process the next batch every few seconds. A job pauses itself after about 55 seconds and is re-queued automatically.
 
-## 6. First login
+## 6. Email (required for password resets and codes)
 
-- Email: `admin@auditwithgufran.com`
+Password reset links ("Lost your password?", or the key button on the Users page) and the 7-digit code that confirms a password change are sent by email. Configure SMTP in **Settings → Email** (or `MAIL_*` in `.env`), then press **Send test email**. Hostinger example: host `smtp.hostinger.com`, port `465`, encryption `SSL`, username and from address = the mailbox, its password.
+
+## 7. First login
+
+- Username: `admin` (or email `admin@auditwithgufran.com`)
 - Password: `admin123`
 
-**Change the password immediately** (Settings → Admins).
+**Change it immediately**: open your profile (click your name in the sidebar) → Change password. This needs email configured first; otherwise create a second Super Admin on the Users page and delete or update the default one.
 
-## 7. Security checklist
+## Roles and access
+
+| | Super Admin | User |
+|---|---|---|
+| Projects | Sees and manages all; creates, archives, imports sitemaps | Sees only projects assigned to them; runs audits, adds overrides |
+| Client reports | All | Only for assigned projects |
+| Users page, Settings, Security | Yes | No |
+
+Assign users to a project from the project's **Access** tab, or tick projects in the user's form on the Users page.
+
+## 8. Security checklist
 
 - [ ] Default password changed
 - [ ] `APP_DEBUG=false`
