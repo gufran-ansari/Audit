@@ -52,7 +52,7 @@ $controllerMap = [
     'reports' => ReportController::class,
     'jobs' => null, // jobs.php uses functional style, handle separately
     'health' => null, // health.php uses functional style, handle separately
-    'auth' => AuthController::class,
+    'auth' => null, // routes/auth.php (functional style)
     'word_occurrence_audit' => WordOccurrenceController::class,
     'h1_audit' => H1AuditController::class,
     'meta_audit' => MetaAuditController::class,
@@ -63,7 +63,7 @@ $controllerMap = [
 ];
 
 // Handle functional-style route files (jobs.php, health.php)
-$functionalRoutes = ['jobs', 'health'];
+$functionalRoutes = ['jobs', 'health', 'auth', 'security'];
 
 if (in_array($module, $functionalRoutes)) {
     $routeFile = __DIR__ . '/routes/' . $module . '.php';

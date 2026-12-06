@@ -36,18 +36,18 @@ RewriteRule ^routes/.*\.php$ - [F,L]
 # REPORT ROUTES (public, no auth)
 # ==============================================
 # Report paginated API: /report/slug-here/api?action=pages&page=1
-RewriteRule ^report/([a-z0-9-]+)/api/?$ routes/report-api.php?slug=$1 [L,QSA]
+RewriteRule ^report/([a-z0-9-]+)/api/?$ routes/report-api.php?slug=$1 [END,QSA]
 
 # Report CSV/PDF export: /report/slug-here/export?format=csv
-RewriteRule ^report/([a-z0-9-]+)/export/?$ routes/report-export.php?slug=$1 [L,QSA]
+RewriteRule ^report/([a-z0-9-]+)/export/?$ routes/report-export.php?slug=$1 [END,QSA]
 
 # Public report pretty URL: /report/slug-here -> report.php?slug=slug-here
-RewriteRule ^report/([a-z0-9-]+)/?$ report.php?slug=$1 [L,QSA]
+RewriteRule ^report/([a-z0-9-]+)/?$ report.php?slug=$1 [END,QSA]
 
 # ==============================================
 # API ROUTES (authenticated)
 # ==============================================
-RewriteRule ^api/(.*)$ api.php?route=$1 [L,QSA]
+RewriteRule ^api/(.*)$ api.php?route=$1 [END,QSA]
 
 # ==============================================
 # PERFORMANCE: Compression & Caching

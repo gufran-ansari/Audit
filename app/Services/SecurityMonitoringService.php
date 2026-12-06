@@ -340,7 +340,7 @@ class SecurityMonitoringService
         
         foreach ($recipients as $email) {
             if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                @mail($email, $subject, $body, "From: noreply@" . parse_url(config('app.url'), PHP_URL_HOST) . "\r\n");
+                @mail($email, $subject, $body, "From: noreply@" . (parse_url((require __DIR__ . '/../../config/app.php')['url'], PHP_URL_HOST) ?: 'localhost') . "\r\n");
             }
         }
     }

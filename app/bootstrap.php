@@ -5,6 +5,12 @@
  * Initializes the application and loads required files
  */
 
+// Bootstrap may be required more than once (api.php -> routes/*.php); only run it once.
+if (defined('APP_BOOTSTRAPPED')) {
+    return;
+}
+define('APP_BOOTSTRAPPED', true);
+
 // Start session with secure settings
 $config = require __DIR__ . '/../config/app.php';
 
@@ -102,7 +108,7 @@ spl_autoload_register(function ($class) {
 });
 
 // Load helper functions
-require __DIR__ . '/Helpers/helpers.php';
+require_once __DIR__ . '/Helpers/helpers.php';
 
 // Set error handler
 set_error_handler(function($errno, $errstr, $errfile, $errline) {

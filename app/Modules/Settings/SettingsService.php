@@ -15,10 +15,22 @@ class SettingsService
     private SettingsRepository $repository;
     private SettingsValidator $validator;
 
+    private static ?SettingsService $instance = null;
+
     public function __construct()
     {
         $this->repository = new SettingsRepository();
         $this->validator = new SettingsValidator();
+    }
+
+    public static function getInstance(): self
+    {
+        return self::$instance ??= new self();
+    }
+
+    public function getRepository(): SettingsRepository
+    {
+        return $this->repository;
     }
 
     // ==========================================

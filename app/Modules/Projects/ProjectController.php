@@ -228,7 +228,7 @@ class ProjectController
         }
 
         // Get project name before archiving for logging
-        $project = $this->service->getProjectById($projectId);
+        $project = $this->service->getProject($projectId);
         $projectName = $project ? $project['project_name'] : "ID {$projectId}";
 
         $result = $this->service->archiveProject($projectId);
@@ -268,7 +268,7 @@ class ProjectController
         }
 
         // Get project name before restoring for logging
-        $project = $this->service->getProjectById($projectId);
+        $project = $this->service->getProject($projectId);
         $projectName = $project ? $project['project_name'] : "ID {$projectId}";
 
         $result = $this->service->restoreProject($projectId);

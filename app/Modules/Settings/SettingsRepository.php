@@ -83,13 +83,21 @@ class SettingsRepository
         );
 
         if ($exists) {
-            return (bool) $this->db->execute(
+            $this->db->execute(
                 "UPDATE settings SET setting_value = :val, updated_at = NOW() WHERE setting_key = :key",
                 ['val' => $value, 'key' => $key]
             );
+            // rowCount() is 0 when the value is unchanged; that is still a successful save.
+            return true;
         }
 
-        return false;
+        // Insert keys that are not seeded yet (e.g. security alert cooldowns).
+        $category = strpos($key, 'security_') === 0 ? 'security' : 'general';
+        $this->db->insert(
+            "INSERT INTO settings (setting_key, category, setting_value) VALUES (:key, :cat, :val)",
+            ['key' => $key, 'cat' => $category, 'val' => $value]
+        );
+        return true;
     }
 
     /**

@@ -475,7 +475,7 @@ GROUP BY `p`.`id`, `p`.`uuid`, `par`.`module_name`;
 -- Password hash for 'admin123' (bcrypt cost 10)
 -- IMPORTANT: Change this password immediately after first login!
 INSERT INTO `users` (`name`, `email`, `password`, `role`, `status`) VALUES 
-('Super Admin', 'admin@auditwithgufran.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'super_admin', 'active')
+('Super Admin', 'admin@auditwithgufran.com', '$2y$10$P1o/xrKZ7FcxlrAeyCgJduDC24JyScZrJyv4SBxMAecinMCXHeCfe', 'super_admin', 'active')
 ON DUPLICATE KEY UPDATE `id`=`id`;
 
 -- Default Settings (General)
@@ -491,7 +491,7 @@ ON DUPLICATE KEY UPDATE `setting_key`=`setting_key`;
 -- Default Settings (System)
 INSERT INTO `settings` (`setting_key`, `category`, `setting_value`, `setting_type`, `description`) VALUES 
 ('maintenance_mode', 'system', '0', 'boolean', 'Maintenance mode toggle'),
-('system_version', 'system', '1.8.0', 'text', 'Current system version')
+('system_version', 'system', '1.9.0', 'text', 'Current system version')
 ON DUPLICATE KEY UPDATE `setting_key`=`setting_key`;
 
 -- Default Settings (Audit)
@@ -519,6 +519,27 @@ INSERT INTO `settings` (`setting_key`, `category`, `setting_value`, `setting_typ
 ('max_login_attempts', 'security', '5', 'number', 'Maximum failed login attempts before lockout'),
 ('password_min_length', 'security', '8', 'number', 'Minimum password length'),
 ('force_https', 'security', '0', 'boolean', 'Force HTTPS connections')
+ON DUPLICATE KEY UPDATE `setting_key`=`setting_key`;
+
+-- Default Settings (Security monitoring)
+INSERT INTO `settings` (`setting_key`, `category`, `setting_value`, `setting_type`, `description`) VALUES 
+('security_alert_auth_failed_max_events', 'security', '10', 'number', 'Max failed auth events before alert (per window)'),
+('security_alert_auth_failed_window_seconds', 'security', '300', 'number', 'Time window in seconds for auth failed threshold'),
+('security_alert_auth_failed_cooldown_seconds', 'security', '900', 'number', 'Cooldown in seconds before another auth failed alert'),
+('security_alert_csrf_failed_max_events', 'security', '5', 'number', 'Max CSRF failures before alert (per window)'),
+('security_alert_csrf_failed_window_seconds', 'security', '300', 'number', 'Time window in seconds for CSRF failed threshold'),
+('security_alert_csrf_failed_cooldown_seconds', 'security', '900', 'number', 'Cooldown in seconds before another CSRF failed alert'),
+('security_alert_authz_denied_max_events', 'security', '20', 'number', 'Max authorization denied events before alert (per window)'),
+('security_alert_authz_denied_window_seconds', 'security', '300', 'number', 'Time window in seconds for authz denied threshold'),
+('security_alert_authz_denied_cooldown_seconds', 'security', '900', 'number', 'Cooldown in seconds before another authz denied alert'),
+('security_alert_suspicious_activity_max_events', 'security', '5', 'number', 'Max suspicious activity events before alert (per window)'),
+('security_alert_suspicious_activity_window_seconds', 'security', '300', 'number', 'Time window in seconds for suspicious activity threshold'),
+('security_alert_suspicious_activity_cooldown_seconds', 'security', '1800', 'number', 'Cooldown in seconds before another suspicious activity alert'),
+('security_alert_email', 'security', '', 'text', 'Comma-separated email addresses for security alerts'),
+('security_alert_webhook', 'security', '', 'text', 'Comma-separated webhook URLs for security alerts'),
+('security_siem_webhook', 'security', '', 'text', 'External SIEM webhook URL (HTTPS only, no internal IPs)'),
+('security_anomaly_request_frequency_window', 'security', '60', 'number', 'Time window in seconds for request frequency anomaly detection'),
+('security_anomaly_request_frequency_max', 'security', '100', 'number', 'Max requests per IP per window before anomaly alert')
 ON DUPLICATE KEY UPDATE `setting_key`=`setting_key`;
 
 SET FOREIGN_KEY_CHECKS = 1;
