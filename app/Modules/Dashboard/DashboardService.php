@@ -32,6 +32,7 @@ class DashboardService
     {
         return [
             'stats' => $this->getStats(),
+            'findings' => $this->getProjectFindings(),
             'recent_projects' => $this->getRecentProjects(),
             'recent_reports' => $this->getRecentReports(),
             'running_jobs' => $this->getRunningJobs(),
@@ -54,6 +55,7 @@ class DashboardService
                 'total_pages' => 0,
                 'total_audits' => 0,
                 'total_overrides' => 0,
+                'issue_pages' => 0,
             ];
         }
         
@@ -64,14 +66,86 @@ class DashboardService
             $pages = $this->db->query("SELECT COUNT(*) as cnt FROM project_pages WHERE url_status = 'active' AND project_id IN ($placeholders)", $authorizedProjectIds);
             $audits = $this->db->query("SELECT COUNT(*) as cnt FROM page_audit_results par INNER JOIN project_pages pp ON pp.id = par.project_page_id WHERE pp.project_id IN ($placeholders)", $authorizedProjectIds);
             $overrides = $this->db->query("SELECT COUNT(*) as cnt FROM page_manual_overrides pmo INNER JOIN project_pages pp ON pp.id = pmo.project_page_id WHERE pp.project_id IN ($placeholders)", $authorizedProjectIds);
+            $issues = $this->db->query(
+                "SELECT COUNT(DISTINCT pp.id) as cnt FROM page_audit_results par
+                 INNER JOIN project_pages pp ON pp.id = par.project_page_id
+                 WHERE pp.url_status = 'active' AND par.result_status IN ('FAIL', 'WARNING', 'ERROR')
+                   AND pp.project_id IN ($placeholders)",
+                $authorizedProjectIds
+            );
  
             return [
                 'total_projects' => $projects ? (int) $projects[0]['cnt'] : 0,
                 'total_pages' => $pages ? (int) $pages[0]['cnt'] : 0,
                 'total_audits' => $audits ? (int) $audits[0]['cnt'] : 0,
                 'total_overrides' => $overrides ? (int) $overrides[0]['cnt'] : 0,
+                'issue_pages' => $issues ? (int) $issues[0]['cnt'] : 0,
             ];
         });
+    }
+
+    /**
+     * Findings sheet: for up to 8 active projects (most recently audited
+     * first), the number of pages per check that pass / warn / fail.
+     */
+    private function getProjectFindings(): array
+    {
+        $ids = $this->authorization->getAccessibleProjectIds();
+        if (empty($ids)) {
+            return ['modules' => [], 'projects' => []];
+        }
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+
+        $projects = $this->db->query(
+            "SELECT p.id, p.uuid, p.project_name, p.primary_domain,
+                    (SELECT COUNT(*) FROM project_pages pp WHERE pp.project_id = p.id AND pp.url_status = 'active') AS total_pages,
+                    (SELECT MAX(par.checked_at) FROM page_audit_results par
+                       INNER JOIN project_pages pp ON pp.id = par.project_page_id WHERE pp.project_id = p.id) AS last_audit
+             FROM projects p
+             WHERE p.project_status = 'active' AND p.id IN ($ph)
+             ORDER BY last_audit IS NULL, last_audit DESC, p.created_at DESC
+             LIMIT 8",
+            $ids
+        ) ?: [];
+        if (!$projects) {
+            return ['modules' => $this->moduleColumns(), 'projects' => []];
+        }
+
+        $pids = array_map('intval', array_column($projects, 'id'));
+        $ph2 = implode(',', array_fill(0, count($pids), '?'));
+        $rows = $this->db->query(
+            "SELECT pp.project_id, par.module_name,
+                    SUM(par.result_status = 'PASS') AS pass,
+                    SUM(par.result_status = 'WARNING') AS warn,
+                    SUM(par.result_status IN ('FAIL', 'ERROR')) AS fail
+             FROM page_audit_results par
+             INNER JOIN project_pages pp ON pp.id = par.project_page_id
+             WHERE pp.url_status = 'active' AND pp.project_id IN ($ph2)
+             GROUP BY pp.project_id, par.module_name",
+            $pids
+        ) ?: [];
+
+        $cells = [];
+        foreach ($rows as $r) {
+            $cells[(int) $r['project_id']][$r['module_name']] = [
+                'pass' => (int) $r['pass'], 'warn' => (int) $r['warn'], 'fail' => (int) $r['fail'],
+            ];
+        }
+        foreach ($projects as &$p) {
+            $p['cells'] = $cells[(int) $p['id']] ?? new \stdClass();
+        }
+
+        return ['modules' => $this->moduleColumns(), 'projects' => $projects];
+    }
+
+    private function moduleColumns(): array
+    {
+        $cols = [];
+        foreach (\App\Services\ModuleRegistry::all() as $key => $m) {
+            $short = ['h1' => 'H1', 'meta' => 'Meta', 'noindex' => 'Index', 'faq' => 'FAQ', 'lorem' => 'Lorem', 'staging' => 'Staging', 'word' => 'Words'][$key] ?? $m['label'];
+            $cols[] = ['key' => $key, 'module_name' => $m['module_name'], 'label' => str_replace(' Audit', '', $m['label']), 'short' => $short];
+        }
+        return $cols;
     }
 
 /**

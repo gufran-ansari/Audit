@@ -19,14 +19,16 @@ class AuthService {
     /**
      * Attempt to login user
      */
-    public function attempt($email, $password) {
-        // Find user by email
-        $user = $this->userModel->findByEmail($email);
+    public function attempt($login, $password) {
+        // Username or email
+        $user = $this->userModel->findByLogin($login);
         
         if (!$user) {
+            // Same work as a real check so response time doesn't reveal unknown accounts
+            password_verify((string) $password, '$2y$10$ViXFxJB6pPQ/R0hO9DVkq.HvqgsQK1Ezi0KY.weCD2Rt601r77h2O');
             return [
                 'success' => false,
-                'message' => 'Invalid email or password.'
+                'message' => 'Incorrect username/email or password.'
             ];
         }
         
@@ -35,7 +37,7 @@ class AuthService {
         if (!$this->userModel->verifyPassword($password, $user['password'])) {
             return [
                 'success' => false,
-                'message' => 'Invalid email or password.'
+                'message' => 'Incorrect username/email or password.'
             ];
         }
 
@@ -67,6 +69,7 @@ class AuthService {
         $_SESSION['user_id'] = $user['id'];
         $_SESSION['user_email'] = $user['email'];
         $_SESSION['user_name'] = $user['name'];
+        $_SESSION['user_username'] = $user['username'] ?? '';
         $_SESSION['user_role'] = $user['role'];
         $_SESSION['logged_in'] = true;
         $_SESSION['login_time'] = time();
@@ -118,6 +121,7 @@ class AuthService {
             $_SESSION['user_role'] = $user['role'];
             $_SESSION['user_name'] = $user['name'];
             $_SESSION['user_email'] = $user['email'];
+            $_SESSION['user_username'] = $user['username'] ?? '';
             $validatedFor = $userId;
         }
         return true;
@@ -136,6 +140,8 @@ class AuthService {
             'name' => $_SESSION['user_name'] ?? null,
             'email' => $_SESSION['user_email'] ?? null,
             'role' => $_SESSION['user_role'] ?? null,
+            'username' => $_SESSION['user_username'] ?? '',
+            'initials' => User::initials($_SESSION['user_name'] ?? ''),
         ];
     }
     
@@ -170,9 +176,14 @@ class AuthService {
     }
     
     /**
-     * Check if user is admin (includes super_admin)
+     * Any signed-in account role (super_admin or user). Kept for older
+     * callers that required the former 'admin' role.
      */
     public function isAdmin() {
-        return $this->hasRole('admin') || $this->hasRole('super_admin');
+        return $this->hasRole('user') || $this->hasRole('super_admin');
+    }
+
+    public function isUser() {
+        return $this->hasRole('user');
     }
 }

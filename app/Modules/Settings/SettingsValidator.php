@@ -78,6 +78,15 @@ class SettingsValidator
     {
         $type = $def['setting_type'] ?? 'text';
 
+        if ($key === 'mail_encryption' && !in_array($value, ['tls', 'ssl', 'none', ''], true)) {
+            $this->errors[$key] = 'Use tls, ssl or none';
+            return;
+        }
+        if ($key === 'mail_from_address' && $value !== '' && !filter_var($value, FILTER_VALIDATE_EMAIL)) {
+            $this->errors[$key] = 'Enter a valid email address';
+            return;
+        }
+
         switch ($type) {
             case 'number':
                 if ($value !== '' && !is_numeric($value)) {

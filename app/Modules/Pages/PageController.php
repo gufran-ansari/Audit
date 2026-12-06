@@ -29,6 +29,14 @@ class PageController
         $this->apiAuth->handle();
 
         $action = input('action', 'list');
+
+        // Changing a project's structure is reserved for Super Admins
+
+        if (in_array($action, ['import', 'delete'], true)) {
+
+            requireSuperAdmin();
+
+        }
         $method = isMethod('POST') ? 'POST' : 'GET';
 
         switch ($action) {

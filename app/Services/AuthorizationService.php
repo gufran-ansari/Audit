@@ -8,7 +8,7 @@
  * 
  * Role model:
  * - super_admin: Can access all resources across all projects
- * - admin: Can only access resources in projects they created (created_by)
+ * - user: Can only access resources in projects assigned to them (project_users)
  */
 
 namespace App\Services;
@@ -74,6 +74,23 @@ class AuthorizationService
     }
 
     /**
+     * Is the project assigned to this user? (cached per request)
+     */
+    private function isAssigned(int $projectId, int $userId): bool
+    {
+        static $cache = [];
+        $key = $projectId . ':' . $userId;
+        if (!isset($cache[$key])) {
+            $result = $this->db->query(
+                "SELECT 1 AS ok FROM project_users WHERE project_id = :pid AND user_id = :uid LIMIT 1",
+                ['pid' => $projectId, 'uid' => $userId]
+            );
+            $cache[$key] = !empty($result);
+        }
+        return $cache[$key];
+    }
+
+    /**
      * Check if user can access a project
      * 
      * @param int $projectId
@@ -91,15 +108,8 @@ class AuthorizationService
             return true;
         }
 
-        // Admin can only access their own projects
-        $query = "SELECT created_by FROM projects WHERE id = :id LIMIT 1";
-        $result = $this->db->query($query, ['id' => $projectId]);
-        
-        if (!$result || empty($result[0])) {
-            return false; // Project not found
-        }
-
-        return (int) $result[0]['created_by'] === $userId;
+        // Users can only access projects a Super Admin assigned to them
+        return $this->isAssigned($projectId, $userId);
     }
 
     /**
@@ -121,7 +131,7 @@ class AuthorizationService
         }
 
         // Admin can only access pages in their own projects
-        $query = "SELECT p.created_by 
+        $query = "SELECT p.id AS project_id 
                   FROM project_pages pp
                   INNER JOIN projects p ON p.id = pp.project_id
                   WHERE pp.id = :id LIMIT 1";
@@ -131,7 +141,7 @@ class AuthorizationService
             return false; // Page not found
         }
 
-        return (int) $result[0]['created_by'] === $userId;
+        return $this->isAssigned((int) $result[0]['project_id'], $userId);
     }
 
     /**
@@ -153,7 +163,7 @@ class AuthorizationService
         }
 
         // Admin can only access sitemaps in their own projects
-        $query = "SELECT p.created_by 
+        $query = "SELECT p.id AS project_id 
                   FROM project_sitemaps ps
                   INNER JOIN projects p ON p.id = ps.project_id
                   WHERE ps.id = :id LIMIT 1";
@@ -163,7 +173,7 @@ class AuthorizationService
             return false; // Sitemap not found
         }
 
-        return (int) $result[0]['created_by'] === $userId;
+        return $this->isAssigned((int) $result[0]['project_id'], $userId);
     }
 
     /**
@@ -185,7 +195,7 @@ class AuthorizationService
         }
 
         // Admin can only access jobs in their own projects
-        $query = "SELECT p.created_by 
+        $query = "SELECT p.id AS project_id 
                   FROM audit_jobs aj
                   INNER JOIN projects p ON p.id = aj.project_id
                   WHERE aj.id = :id LIMIT 1";
@@ -195,7 +205,7 @@ class AuthorizationService
             return false; // Job not found
         }
 
-        return (int) $result[0]['created_by'] === $userId;
+        return $this->isAssigned((int) $result[0]['project_id'], $userId);
     }
 
     /**
@@ -217,7 +227,7 @@ class AuthorizationService
         }
 
         // Admin can only access audit runs in their own projects
-        $query = "SELECT p.created_by 
+        $query = "SELECT p.id AS project_id 
                   FROM audit_runs ar
                   INNER JOIN projects p ON p.id = ar.project_id
                   WHERE ar.id = :id LIMIT 1";
@@ -227,7 +237,7 @@ class AuthorizationService
             return false; // Audit run not found
         }
 
-        return (int) $result[0]['created_by'] === $userId;
+        return $this->isAssigned((int) $result[0]['project_id'], $userId);
     }
 
     /**
@@ -249,7 +259,7 @@ class AuthorizationService
         }
 
         // Admin can only access audit results for pages in their own projects
-        $query = "SELECT p.created_by 
+        $query = "SELECT p.id AS project_id 
                   FROM page_audit_results par
                   INNER JOIN project_pages pp ON pp.id = par.project_page_id
                   INNER JOIN projects p ON p.id = pp.project_id
@@ -260,7 +270,7 @@ class AuthorizationService
             return false; // Audit result not found
         }
 
-        return (int) $result[0]['created_by'] === $userId;
+        return $this->isAssigned((int) $result[0]['project_id'], $userId);
     }
 
     /**
@@ -282,7 +292,7 @@ class AuthorizationService
         }
 
         // Admin can only access overrides for pages in their own projects
-        $query = "SELECT p.created_by 
+        $query = "SELECT p.id AS project_id 
                   FROM page_manual_overrides pmo
                   INNER JOIN project_pages pp ON pp.id = pmo.project_page_id
                   INNER JOIN projects p ON p.id = pp.project_id
@@ -293,7 +303,7 @@ class AuthorizationService
             return false; // Override not found
         }
 
-        return (int) $result[0]['created_by'] === $userId;
+        return $this->isAssigned((int) $result[0]['project_id'], $userId);
     }
 
     /**
@@ -315,7 +325,7 @@ class AuthorizationService
         }
 
         // Admin can only access reports for their own projects
-        $query = "SELECT p.created_by 
+        $query = "SELECT p.id AS project_id 
                   FROM reports r
                   INNER JOIN projects p ON p.id = r.project_id
                   WHERE r.id = :id LIMIT 1";
@@ -325,7 +335,7 @@ class AuthorizationService
             return false; // Report not found
         }
 
-        return (int) $result[0]['created_by'] === $userId;
+        return $this->isAssigned((int) $result[0]['project_id'], $userId);
     }
 
     /**
@@ -347,7 +357,7 @@ class AuthorizationService
         }
 
         // Admin can only access reports for their own projects
-        $query = "SELECT p.created_by 
+        $query = "SELECT p.id AS project_id 
                   FROM reports r
                   INNER JOIN projects p ON p.id = r.project_id
                   WHERE r.report_slug = :slug LIMIT 1";
@@ -357,7 +367,7 @@ class AuthorizationService
             return false; // Report not found
         }
 
-        return (int) $result[0]['created_by'] === $userId;
+        return $this->isAssigned((int) $result[0]['project_id'], $userId);
     }
 
     /**
@@ -379,7 +389,7 @@ class AuthorizationService
         }
 
         // Admin can only access searches for their own projects
-        $query = "SELECT p.created_by 
+        $query = "SELECT p.id AS project_id 
                   FROM word_audit_searches was
                   INNER JOIN projects p ON p.id = was.project_id
                   WHERE was.id = :id LIMIT 1";
@@ -389,7 +399,7 @@ class AuthorizationService
             return false; // Search not found
         }
 
-        return (int) $result[0]['created_by'] === $userId;
+        return $this->isAssigned((int) $result[0]['project_id'], $userId);
     }
 
     /**
@@ -457,7 +467,8 @@ class AuthorizationService
         $query = "SELECT COUNT(*) as count 
                   FROM audit_jobs aj
                   INNER JOIN projects p ON p.id = aj.project_id
-                  WHERE aj.id IN ($placeholders) AND p.created_by = ?";
+                  INNER JOIN project_users pu ON pu.project_id = p.id
+                  WHERE aj.id IN ($placeholders) AND pu.user_id = ?";
 
         $jobIds = array_values(array_unique(array_map('intval', $jobIds)));
         $params = array_merge($jobIds, [$userId]);
@@ -490,7 +501,9 @@ class AuthorizationService
 
         // Admin can only access their own projects
         $result = $this->db->query(
-            "SELECT id FROM projects WHERE created_by = :user_id AND project_status != 'archived'",
+            "SELECT p.id FROM projects p
+             INNER JOIN project_users pu ON pu.project_id = p.id
+             WHERE pu.user_id = :user_id AND p.project_status != 'archived'",
             ['user_id' => $userId]
         );
         return $result ? array_column($result, 'id') : [];

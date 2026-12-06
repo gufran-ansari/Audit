@@ -271,3 +271,14 @@ function requireString(string $key, string $label = null): string
     }
     return trim($value);
 }
+
+/**
+ * Stop with 403 JSON unless the signed-in account is a Super Admin.
+ * Used for actions that change a project's structure or other accounts.
+ */
+function requireSuperAdmin(string $message = 'Only a Super Admin can do this.'): void
+{
+    if (!(new \App\Services\AuthService())->isSuperAdmin()) {
+        jsonResponse(['success' => false, 'error' => $message], 403);
+    }
+}

@@ -15,10 +15,12 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- ============================================
 CREATE TABLE IF NOT EXISTS `users` (
     `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    `name` VARCHAR(255) NOT NULL,
+    `username` VARCHAR(60) NOT NULL UNIQUE,
+    `name` VARCHAR(255) NOT NULL COMMENT 'Full name',
     `email` VARCHAR(255) NOT NULL UNIQUE,
+    `phone` VARCHAR(30) NULL,
     `password` VARCHAR(255) NOT NULL,
-    `role` ENUM('super_admin', 'admin') NOT NULL DEFAULT 'admin',
+    `role` ENUM('super_admin', 'user') NOT NULL DEFAULT 'user',
     `status` ENUM('active', 'inactive') NOT NULL DEFAULT 'active',
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -405,6 +407,52 @@ CREATE TABLE IF NOT EXISTS `notifications` (
     INDEX `idx_user_read_created` (`user_id`, `is_read`, `created_at` DESC)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- ============================================
+-- PROJECT ASSIGNMENTS (which users can see which projects)
+-- Super admins see every project; users only see assigned ones.
+-- ============================================
+CREATE TABLE IF NOT EXISTS `project_users` (
+    `project_id` INT UNSIGNED NOT NULL,
+    `user_id` INT UNSIGNED NOT NULL,
+    `assigned_by` INT UNSIGNED NULL,
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`project_id`, `user_id`),
+    INDEX `idx_user` (`user_id`),
+    FOREIGN KEY (`project_id`) REFERENCES `projects`(`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`assigned_by`) REFERENCES `users`(`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================
+-- PASSWORD RESET LINKS (single use, hashed token)
+-- ============================================
+CREATE TABLE IF NOT EXISTS `password_resets` (
+    `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    `user_id` INT UNSIGNED NOT NULL,
+    `token_hash` CHAR(64) NOT NULL,
+    `expires_at` DATETIME NOT NULL,
+    `used_at` DATETIME NULL,
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX `idx_user` (`user_id`),
+    FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================
+-- ONE-TIME CODES (7-digit email codes, e.g. password change)
+-- ============================================
+CREATE TABLE IF NOT EXISTS `user_otps` (
+    `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    `user_id` INT UNSIGNED NOT NULL,
+    `purpose` VARCHAR(40) NOT NULL,
+    `code_hash` VARCHAR(255) NOT NULL,
+    `attempts` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    `expires_at` DATETIME NOT NULL,
+    `used_at` DATETIME NULL,
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX `idx_user_purpose` (`user_id`, `purpose`),
+    FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Per-user read state for broadcast notifications (notifications.user_id IS NULL)
 CREATE TABLE IF NOT EXISTS `notification_reads` (
     `notification_id` INT UNSIGNED NOT NULL,
@@ -484,8 +532,8 @@ GROUP BY `p`.`id`, `p`.`uuid`, `par`.`module_name`;
 -- Default Super Admin
 -- Password hash for 'admin123' (bcrypt cost 10)
 -- IMPORTANT: Change this password immediately after first login!
-INSERT INTO `users` (`name`, `email`, `password`, `role`, `status`) VALUES 
-('Super Admin', 'admin@auditwithgufran.com', '$2y$10$P1o/xrKZ7FcxlrAeyCgJduDC24JyScZrJyv4SBxMAecinMCXHeCfe', 'super_admin', 'active')
+INSERT INTO `users` (`username`, `name`, `email`, `password`, `role`, `status`) VALUES 
+('admin', 'Super Admin', 'admin@auditwithgufran.com', '$2y$10$P1o/xrKZ7FcxlrAeyCgJduDC24JyScZrJyv4SBxMAecinMCXHeCfe', 'super_admin', 'active')
 ON DUPLICATE KEY UPDATE `id`=`id`;
 
 -- Default Settings (General)
@@ -531,6 +579,17 @@ INSERT INTO `settings` (`setting_key`, `category`, `setting_value`, `setting_typ
 ('force_https', 'security', '0', 'boolean', 'Force HTTPS connections')
 ON DUPLICATE KEY UPDATE `setting_key`=`setting_key`;
 
+-- Default Settings (Email / SMTP). Empty values fall back to MAIL_* in .env
+INSERT INTO `settings` (`setting_key`, `category`, `setting_value`, `setting_type`, `description`) VALUES 
+('mail_host', 'mail', '', 'text', 'SMTP server, e.g. smtp.hostinger.com'),
+('mail_port', 'mail', '587', 'number', 'SMTP port: 587 (TLS) or 465 (SSL)'),
+('mail_encryption', 'mail', 'tls', 'select', 'tls, ssl or none'),
+('mail_username', 'mail', '', 'text', 'SMTP username (usually the mailbox address)'),
+('mail_password', 'mail', '', 'password', 'SMTP password'),
+('mail_from_address', 'mail', '', 'text', 'Sender address for password resets and codes'),
+('mail_from_name', 'mail', 'Audit withGufran', 'text', 'Sender name')
+ON DUPLICATE KEY UPDATE `setting_key`=`setting_key`;
+
 -- Default Settings (Security monitoring)
 INSERT INTO `settings` (`setting_key`, `category`, `setting_value`, `setting_type`, `description`) VALUES 
 ('security_alert_auth_failed_max_events', 'security', '10', 'number', 'Max failed auth events before alert (per window)'),
@@ -564,7 +623,8 @@ SET FOREIGN_KEY_CHECKS = 1;
 --   project_pages, page_audit_results, audit_runs, page_audit_history,
 --   word_audit_searches, audit_jobs, audit_job_logs, page_retry_tracking,
 --   reports, page_manual_overrides, override_history, notifications,
---   notification_reads, activity_log
+--   notification_reads, activity_log, project_users, password_resets,
+--   user_otps
 -- 
 -- Views created:
 --   project_audit_summary, module_audit_summary

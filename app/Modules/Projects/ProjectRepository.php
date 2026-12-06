@@ -77,7 +77,8 @@ class ProjectRepository
         $offset = ($page - 1) * $perPage;
         $params = [];
         
-        $query = "SELECT p.*, u.name as creator_name 
+        $query = "SELECT p.*, u.name as creator_name,
+                         (SELECT COUNT(*) FROM project_users pu WHERE pu.project_id = p.id) AS member_count
                   FROM projects p
                   LEFT JOIN users u ON p.created_by = u.id
                   WHERE 1=1";
@@ -94,7 +95,12 @@ class ProjectRepository
             $params['search1'] = $params['search2'] = '%' . $filters['search'] . '%';
         }
         
-        // Filter by created_by (for admin users)
+        // Users only see projects assigned to them
+        if (!empty($filters['assigned_to'])) {
+            $query .= " AND p.id IN (SELECT project_id FROM project_users WHERE user_id = :assigned_to)";
+            $params['assigned_to'] = (int) $filters['assigned_to'];
+        }
+
         if (!empty($filters['created_by'])) {
             $query .= " AND p.created_by = :created_by";
             $params['created_by'] = $filters['created_by'];
@@ -132,7 +138,11 @@ class ProjectRepository
             $params['search1'] = $params['search2'] = '%' . $filters['search'] . '%';
         }
         
-        // Filter by created_by (for admin users)
+        if (!empty($filters['assigned_to'])) {
+            $query .= " AND id IN (SELECT project_id FROM project_users WHERE user_id = :assigned_to)";
+            $params['assigned_to'] = (int) $filters['assigned_to'];
+        }
+
         if (!empty($filters['created_by'])) {
             $query .= " AND created_by = :created_by";
             $params['created_by'] = $filters['created_by'];
@@ -199,7 +209,7 @@ class ProjectRepository
      */
     public function getByUser(int $userId, array $filters = [], int $page = 1, int $perPage = 10): array
     {
-        $filters['created_by'] = $userId;
+        $filters['assigned_to'] = $userId;
         return $this->getAll($filters, $page, $perPage);
     }
 

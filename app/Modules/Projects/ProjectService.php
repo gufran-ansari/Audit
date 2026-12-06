@@ -276,9 +276,10 @@ class ProjectService
     {
         $user = $this->authService->user();
 
-        // If admin (not super_admin), only show their projects
+        // Users only see projects a Super Admin assigned to them
+        unset($filters['created_by'], $filters['assigned_to']);
         if (!$this->authService->isSuperAdmin()) {
-            $filters['created_by'] = $user['id'];
+            $filters['assigned_to'] = $user['id'];
         }
 
         $projects = $this->repository->getAll($filters, $page, $perPage);

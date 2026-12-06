@@ -32,6 +32,14 @@ class ProjectController
         $this->apiAuth->handle();
 
         $action = input('action', 'list');
+
+        // Changing a project's structure is reserved for Super Admins
+
+        if (in_array($action, ['create', 'update', 'archive', 'restore'], true)) {
+
+            requireSuperAdmin();
+
+        }
         $method = isMethod('POST') ? 'POST' : 'GET';
 
         switch ($action) {

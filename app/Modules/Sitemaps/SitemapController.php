@@ -32,6 +32,14 @@ class SitemapController
         $this->apiAuth->handle();
 
         $action = input('action', 'list');
+
+        // Changing a project's structure is reserved for Super Admins
+
+        if (in_array($action, ['discover', 'add', 'delete', 'revalidate', 'disable', 'enable'], true)) {
+
+            requireSuperAdmin();
+
+        }
         $method = isMethod('POST') ? 'POST' : 'GET';
 
         switch ($action) {

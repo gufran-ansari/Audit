@@ -42,7 +42,7 @@ class SettingsService
      */
     public function getAllGrouped(): array
     {
-        return $this->repository->getAllGrouped();
+        return array_map(fn($rows) => $this->maskSecrets($rows), $this->repository->getAllGrouped());
     }
 
     /**
@@ -50,7 +50,7 @@ class SettingsService
      */
     public function getCategory(string $category): array
     {
-        return $this->repository->getByCategory($category);
+        return $this->maskSecrets($this->repository->getByCategory($category));
     }
 
     /**
@@ -64,9 +64,46 @@ class SettingsService
     /**
      * Update settings for a category.
      */
+    /** Setting types whose values are never sent back to the browser */
+    private const SECRET_TYPES = ['password'];
+
+    public function isSecret(string $key): bool
+    {
+        foreach ($this->repository->getAllGrouped() as $rows) {
+            foreach ($rows as $row) {
+                if ($row['setting_key'] === $key) {
+                    return in_array($row['setting_type'], self::SECRET_TYPES, true);
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Replace secret values with '' plus has_value, so the UI can show "saved".
+     */
+    private function maskSecrets(array $rows): array
+    {
+        foreach ($rows as &$row) {
+            if (in_array($row['setting_type'] ?? '', self::SECRET_TYPES, true)) {
+                $row['has_value'] = ($row['setting_value'] ?? '') !== '';
+                $row['setting_value'] = '';
+            }
+        }
+        return $rows;
+    }
+
     public function updateCategory(string $category, array $values): array
     {
         $definitions = $this->repository->getByCategory($category);
+
+        // A blank secret field means "keep the saved value"
+        foreach ($definitions as $def) {
+            if (in_array($def['setting_type'], self::SECRET_TYPES, true)
+                && array_key_exists($def['setting_key'], $values) && $values[$def['setting_key']] === '') {
+                unset($values[$def['setting_key']]);
+            }
+        }
 
         if (!$this->validator->validate($values, $definitions)) {
             return ['success' => false, 'errors' => $this->validator->getErrors()];

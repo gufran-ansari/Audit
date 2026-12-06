@@ -25,6 +25,8 @@ use App\Modules\FaqSchemaAudit\FaqSchemaAuditController;
 use App\Modules\LoremAudit\LoremAuditController;
 use App\Modules\StagingAudit\StagingAuditController;
 use App\Controllers\AuthController;
+use App\Modules\Users\UserController;
+use App\Modules\Profile\ProfileController;
 
 // Parse the request path
 $requestUri = $_SERVER['REQUEST_URI'] ?? '/';
@@ -60,6 +62,8 @@ $controllerMap = [
     'faq_schema_audit' => FaqSchemaAuditController::class,
     'lorem_audit' => LoremAuditController::class,
     'staging_audit' => StagingAuditController::class,
+    'users' => UserController::class,
+    'profile' => ProfileController::class,
 ];
 
 // Handle functional-style route files (jobs.php, health.php)

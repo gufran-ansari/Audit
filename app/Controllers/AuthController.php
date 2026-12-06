@@ -55,20 +55,14 @@ class AuthController {
         }
 
         // Get input
-        $email = sanitize(input('email'));
-        $password = input('password');
+        $email = trim((string) (input('login') ?? input('email') ?? '')); // username or email
+        $password = (string) input('password');
         $remember = input('remember') === 'on';
         
         // Validate input
-        if (empty($email) || empty($password)) {
-            flash('error', 'Please provide both email and password.');
-            setOld($_POST);
-            redirect('/login.php');
-        }
-        
-        if (!isValidEmail($email)) {
-            flash('error', 'Please provide a valid email address.');
-            setOld($_POST);
+        if ($email === '' || $password === '') {
+            flash('error', 'Enter your username or email and your password.');
+            setOld(['login' => $email]);
             redirect('/login.php');
         }
         
@@ -78,12 +72,12 @@ class AuthController {
         if (!$result['success']) {
             // Log failed authentication attempt
             $this->activityLog->logSecurity('auth_failed', 'Failed login attempt', [
-                'email' => $email,
+                'login' => $email,
                 'reason' => $result['message'],
             ], '/login.php', 'POST');
             
             flash('error', $result['message']);
-            setOld(['email' => $email]);
+            setOld(['login' => $email]);
             redirect('/login.php');
         }
 
@@ -140,21 +134,14 @@ class AuthController {
         }
         
         // Get input
-        $email = sanitize(input('email'));
-        $password = input('password');
+        $email = trim((string) (input('login') ?? input('email') ?? ''));
+        $password = (string) input('password');
         
         // Validate input
-        if (empty($email) || empty($password)) {
+        if ($email === '' || $password === '') {
             jsonResponse([
                 'success' => false,
-                'message' => 'Please provide both email and password.'
-            ], 400);
-        }
-        
-        if (!isValidEmail($email)) {
-            jsonResponse([
-                'success' => false,
-                'message' => 'Please provide a valid email address.'
+                'message' => 'Enter your username or email and your password.'
             ], 400);
         }
         
@@ -164,7 +151,7 @@ class AuthController {
         if (!$result['success']) {
             // Log failed authentication attempt
             $this->activityLog->logSecurity('auth_failed', 'Failed API login attempt', [
-                'email' => $email,
+                'login' => $email,
                 'reason' => $result['message'],
             ], '/api/auth', 'POST');
             

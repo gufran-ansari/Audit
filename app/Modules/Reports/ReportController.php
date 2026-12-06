@@ -28,6 +28,14 @@ class ReportController
         $this->apiAuth->handle();
 
         $action = input('action', 'get');
+
+        // Changing a project's structure is reserved for Super Admins
+
+        if (in_array($action, ['visibility', 'update_slug'], true)) {
+
+            requireSuperAdmin();
+
+        }
         $method = isMethod('POST') ? 'POST' : 'GET';
 
         switch ($action) {

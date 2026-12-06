@@ -57,34 +57,20 @@ class SettingsController
                 $this->getSetting();
                 break;
 
-            // --- Admin Management ---
+            // --- Email ---
+            case 'mail_test':
+                if ($method === 'POST') $this->sendTestEmail();
+                else jsonResponse(['error' => 'Method not allowed'], 405);
+                break;
+
+            // Account management moved to /api/users (Users page)
             case 'admins':
-                $this->listAdmins();
-                break;
-
             case 'admin_create':
-                if ($method === 'POST') $this->createAdmin();
-                else jsonResponse(['error' => 'Method not allowed'], 405);
-                break;
-
             case 'admin_update':
-                if ($method === 'POST') $this->updateAdmin();
-                else jsonResponse(['error' => 'Method not allowed'], 405);
-                break;
-
             case 'admin_deactivate':
-                if ($method === 'POST') $this->deactivateAdmin();
-                else jsonResponse(['error' => 'Method not allowed'], 405);
-                break;
-
             case 'admin_activate':
-                if ($method === 'POST') $this->activateAdmin();
-                else jsonResponse(['error' => 'Method not allowed'], 405);
-                break;
-
             case 'admin_reset_password':
-                if ($method === 'POST') $this->resetPassword();
-                else jsonResponse(['error' => 'Method not allowed'], 405);
+                jsonResponse(['error' => 'User management has moved to the Users page (/api/users).'], 410);
                 break;
 
             // --- System Info ---
@@ -140,7 +126,7 @@ class SettingsController
                 'settings_updated',
                 "Settings updated: {$category}",
                 null,
-                ['category' => $category, 'keys' => array_keys($result['updated'])],
+                ['category' => $category, 'keys' => array_keys($values)],
                 'settings',
                 null
             );
@@ -160,6 +146,9 @@ class SettingsController
         }
 
         $value = $this->service->get($key);
+        if ($this->service->isSecret($key)) {
+            $value = $value ? '********' : '';
+        }
         jsonResponse(['success' => true, 'key' => $key, 'value' => $value]);
     }
 
@@ -170,161 +159,18 @@ class SettingsController
     }
 
     // ==========================================
-    // ADMIN MANAGEMENT ENDPOINTS
-    // ==========================================
 
-    private function listAdmins(): void
+    private function sendTestEmail(): void
     {
-        $filters = [];
-        if (input('status')) $filters['status'] = input('status');
-        if (input('role')) $filters['role'] = input('role');
-
-        $admins = $this->service->getAdmins($filters);
-        jsonResponse(['success' => true, 'admins' => $admins]);
+        $user = (new \App\Services\AuthService())->user();
+        $to = trim((string) (input('to') ?: ($user['email'] ?? '')));
+        $mailer = new \App\Services\Mailer();
+        $appName = getenv('APP_NAME') ?: 'Audit withGufran';
+        $ok = $mailer->send($to, "[{$appName}] Test email", "This is a test email from {$appName}.\n\nIf you can read this, outgoing email works.");
+        $ok
+            ? jsonResponse(['success' => true, 'message' => "Test email sent to {$to}"])
+            : jsonResponse(['success' => false, 'error' => 'Sending failed: ' . $mailer->getLastError()], 400);
     }
-
-    private function createAdmin(): void
-    {
-        $data = [
-            'name' => input('name'),
-            'email' => input('email'),
-            'password' => input('password'),
-            'role' => input('role', 'admin'),
-        ];
-
-        $result = $this->service->createAdmin($data);
-
-        if ($result['success']) {
-            $this->activityLog->log(
-                'admin_created',
-                "Admin user created: {$data['email']} ({$data['role']})",
-                null,
-                ['email' => $data['email'], 'role' => $data['role'], 'name' => $data['name']],
-                'user',
-                $result['user_id']
-            );
-            
-            jsonResponse(['success' => true, 'user_id' => $result['user_id']], 201);
-        } else {
-            jsonResponse(['success' => false, 'errors' => $result['errors']], 422);
-        }
-    }
-
-    private function updateAdmin(): void
-    {
-        $userId = (int) input('user_id');
-        if (!$userId) {
-            jsonResponse(['error' => 'user_id required'], 400);
-            return;
-        }
-
-        $data = [];
-        if (input('name') !== null) $data['name'] = input('name');
-        if (input('email') !== null) $data['email'] = input('email');
-        // Password changes go through the dedicated reset_password action.
-        if (input('role') !== null) $data['role'] = input('role');
-
-        $result = $this->service->updateAdmin($userId, $data);
-
-        if ($result['success']) {
-            $this->activityLog->log(
-                'admin_updated',
-                "Admin user updated: {$userId}",
-                null,
-                ['user_id' => $userId, 'changes' => array_keys($data)],
-                'user',
-                $userId
-            );
-            
-            jsonResponse(['success' => true]);
-        } else {
-            jsonResponse(['success' => false, 'errors' => $result['errors']], 422);
-        }
-    }
-
-    private function deactivateAdmin(): void
-    {
-        $userId = (int) input('user_id');
-        if (!$userId) {
-            jsonResponse(['error' => 'user_id required'], 400);
-            return;
-        }
-
-        $result = $this->service->deactivateAdmin($userId);
-
-        if ($result['success']) {
-            $this->activityLog->log(
-                'admin_deactivated',
-                "Admin user deactivated: {$userId}",
-                null,
-                ['user_id' => $userId],
-                'user',
-                $userId
-            );
-            
-            jsonResponse(['success' => true]);
-        } else {
-            jsonResponse(['success' => false, 'error' => $result['error']], 422);
-        }
-    }
-
-    private function activateAdmin(): void
-    {
-        $userId = (int) input('user_id');
-        if (!$userId) {
-            jsonResponse(['error' => 'user_id required'], 400);
-            return;
-        }
-
-        $result = $this->service->activateAdmin($userId);
-
-        if ($result['success']) {
-            $this->activityLog->log(
-                'admin_activated',
-                "Admin user activated: {$userId}",
-                null,
-                ['user_id' => $userId],
-                'user',
-                $userId
-            );
-            
-            jsonResponse(['success' => true]);
-        } else {
-            jsonResponse(['success' => false, 'error' => $result['error']], 422);
-        }
-    }
-
-    private function resetPassword(): void
-    {
-        $userId = (int) input('user_id');
-        $password = input('password');
-
-        if (!$userId || !$password) {
-            jsonResponse(['error' => 'user_id and password required'], 400);
-            return;
-        }
-
-        $result = $this->service->resetPassword($userId, $password);
-
-        if ($result['success']) {
-            $this->activityLog->log(
-                'admin_password_reset',
-                "Admin password reset for user: {$userId}",
-                null,
-                ['user_id' => $userId],
-                'user',
-                $userId
-            );
-            
-            jsonResponse(['success' => true, 'message' => 'Password reset successfully']);
-        } else {
-            jsonResponse(['success' => false, 'error' => $result['error']], 422);
-        }
-    }
-
-    // ==========================================
-    // SYSTEM INFO
-    // ==========================================
 
     private function systemInfo(): void
     {
