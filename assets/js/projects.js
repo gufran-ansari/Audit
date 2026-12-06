@@ -189,7 +189,7 @@ function renderProjects(projects) {
                         <i class="bi bi-box-arrow-up-right mr-1"></i>
                         Open
                     </button>
-                    <button onclick="viewReport('${project.report_slug}')" class="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                    <button onclick="viewReport(${Number(project.id)}, this)" class="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
                         <i class="bi bi-file-earmark-text mr-1"></i>
                         Report
                     </button>
@@ -392,8 +392,31 @@ function openProject(uuid) {
 /**
  * View report
  */
-function viewReport(slug) {
-    window.open(`report.php?slug=${slug}`, '_blank');
+async function viewReport(projectId, btn) {
+    // Opening a new tab after an await gets popup-blocked; open it first.
+    const tab = window.open('about:blank', '_blank');
+    if (btn) btn.disabled = true;
+    try {
+        const fd = new FormData();
+        fd.append('action', 'create');
+        fd.append('project_id', projectId);
+        const res = await fetch('/api/reports', {
+            method: 'POST',
+            headers: { 'X-CSRF-Token': getCsrfToken() },
+            body: fd
+        });
+        const data = await res.json();
+        if (!data.success || !data.report || !data.report.report_slug) {
+            throw new Error(data.error || 'Could not open report');
+        }
+        const url = '/report/' + encodeURIComponent(data.report.report_slug);
+        if (tab) tab.location.href = url; else window.location.href = url;
+    } catch (e) {
+        if (tab) tab.close();
+        alert(e.message || 'Could not open report');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
 }
 
 /**

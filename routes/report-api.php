@@ -20,7 +20,7 @@ if (!$slug) {
 }
 
 $reportService = new ReportService();
-$report = $reportService->getPublicReport($slug);
+$report = $reportService->getReportBySlug((string) $slug);
 
 if (!$report) {
     jsonResponse(['error' => 'Report not found or private'], 404);

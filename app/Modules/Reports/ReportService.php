@@ -116,6 +116,17 @@ class ReportService
     }
  
     /**
+     * Generate data for a report row that the caller already obtained through
+     * getPublicReport() (public) or getReportBySlug() (public or owned), so no
+     * login is required for public reports.
+     */
+    public function generateForReport(array $report, int $pageLimit = 500): array
+    {
+        $this->repository->touchGenerated((int) $report['id']);
+        return $this->generator->generate((int) $report['project_id'], $pageLimit);
+    }
+
+    /**
      * Set report visibility.
      */
     public function setVisibility(int $projectId, string $visibility): bool

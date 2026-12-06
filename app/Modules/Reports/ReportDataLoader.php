@@ -81,7 +81,7 @@ class ReportDataLoader
                 ['id' => $projectId]
             );
             $stats = $this->db->query(
-                "SELECT COUNT(*) as total_urls,
+                "SELECT COUNT(DISTINCT pp.id) as total_urls,
                         COUNT(DISTINCT CASE WHEN par.id IS NOT NULL THEN pp.id END) as audited_pages,
                         MAX(par.checked_at) as last_audit_date
                  FROM project_pages pp

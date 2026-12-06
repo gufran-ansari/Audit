@@ -245,6 +245,13 @@ class JobProcessor
             $this->jobService->updateProgress($jobId, $processedPages, $successCount, $failedCount, $lastPageId);
             $this->jobService->completeJob($jobId);
 
+            // Public report data is cached for a couple of minutes; refresh it now
+            try {
+                (new \App\Modules\Reports\ReportDataLoader())->invalidate($projectId);
+            } catch (\Throwable $e) {
+                logMessage('JobProcessor: report cache invalidation failed - ' . $e->getMessage(), 'warning');
+            }
+
             $this->jobService->log($jobId, 'info', 'Job completed', [
                 'total_processed' => $processedPages,
                 'success' => $successCount,

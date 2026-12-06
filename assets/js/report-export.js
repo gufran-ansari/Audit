@@ -9,6 +9,12 @@
 (function () {
     'use strict';
 
+    // Canonical report URL from the slug the page embeds (works whether the
+    // page was opened as /report/<slug> or report.php?slug=<slug>).
+    function reportBaseUrl() {
+        return '/report/' + encodeURIComponent(typeof REPORT_SLUG !== 'undefined' ? REPORT_SLUG : '');
+    }
+
     function init() {
         bindExportPdf();
         bindExportCsv();
@@ -31,13 +37,7 @@
         btn.innerHTML = '<i class="bi bi-hourglass-split"></i><span class="hidden lg:inline">Generating...</span>';
         btn.disabled = true;
 
-        // Get the report slug from the current URL
-        var pathParts = window.location.pathname.split('/').filter(function(p) { return p; });
-        var slug = pathParts[pathParts.length - 1];
-        
-        // Build export URL
-        var exportUrl = window.location.origin + '/report/' + slug + '/export?format=pdf';
-        window.location.href = exportUrl;
+        window.location.href = reportBaseUrl() + '/export?format=pdf';
 
         // Reset button state after a short delay (the download will start)
         setTimeout(function () {
@@ -52,10 +52,7 @@
         if (!btn) return;
 
         btn.addEventListener('click', function () {
-            var exportUrl = window.location.pathname + '/export?format=csv';
-            // Handle trailing slashes
-            exportUrl = exportUrl.replace(/\/+/g, '/');
-            window.location.href = exportUrl;
+            window.location.href = reportBaseUrl() + '/export?format=csv';
         });
     }
 
@@ -66,9 +63,7 @@
         if (!btn || !tooltip) return;
 
         btn.addEventListener('click', function () {
-            var reportUrl = window.location.origin + window.location.pathname;
-            // Remove trailing slash for clean URL
-            reportUrl = reportUrl.replace(/\/$/, '');
+            var reportUrl = window.location.origin + reportBaseUrl();
 
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(reportUrl).then(function () {

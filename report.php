@@ -21,7 +21,8 @@ if (!$slug) {
 }
 
 $reportService = new ReportService();
-$report = $reportService->getPublicReport($slug);
+// Public reports for everyone; private reports only for their owner (preview)
+$report = $reportService->getReportBySlug((string) $slug);
 
 if (!$report) {
     http_response_code(404);
@@ -30,7 +31,12 @@ if (!$report) {
 }
 
 $projectId = (int) $report['project_id'];
-$data = $reportService->generateData($projectId);
+
+// Owners see a preview banner with a visibility toggle; visitors never do.
+$isOwner = \App\Services\AuthorizationService::getInstance()->canAccessProject($projectId);
+$isPublic = ($report['visibility'] ?? 'private') === 'public';
+$csrfToken = $isOwner ? (\App\Middleware\CsrfMiddleware::getToken() ?: \App\Middleware\CsrfMiddleware::generateToken()) : '';
+$data = $reportService->generateForReport($report);
 
 $hero = $data['hero'];
 $overview = $data['overview'];
@@ -163,6 +169,43 @@ $modulesJson = json_encode($modules, JSON_HEX_TAG | JSON_HEX_AMP);
             </div>
         </div>
     </header>
+
+    <?php if ($isOwner): ?>
+    <div class="no-print <?= $isPublic ? 'bg-green-50 border-green-200 text-green-800' : 'bg-amber-50 border-amber-200 text-amber-800' ?> border-b">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-4 text-sm">
+            <span>
+                <i class="bi <?= $isPublic ? 'bi-globe' : 'bi-lock' ?> mr-1"></i>
+                <?= $isPublic ? 'This report is public: anyone with the link can view it.' : 'Private preview: only you can see this report.' ?>
+            </span>
+            <button type="button" id="toggleVisibilityBtn"
+                    data-project-id="<?= (int) $projectId ?>"
+                    data-target="<?= $isPublic ? 'private' : 'public' ?>"
+                    data-csrf="<?= htmlspecialchars($csrfToken) ?>"
+                    class="px-3 py-1 text-xs font-medium rounded-lg border border-current hover:bg-white/60">
+                <?= $isPublic ? 'Make private' : 'Make public' ?>
+            </button>
+        </div>
+    </div>
+    <script>
+        document.getElementById('toggleVisibilityBtn').addEventListener('click', async function () {
+            var btn = this;
+            btn.disabled = true;
+            var fd = new FormData();
+            fd.append('action', 'visibility');
+            fd.append('project_id', btn.dataset.projectId);
+            fd.append('visibility', btn.dataset.target);
+            try {
+                var res = await fetch('/api/reports', { method: 'POST', headers: { 'X-CSRF-Token': btn.dataset.csrf }, body: fd });
+                var data = await res.json();
+                if (!data.success) throw new Error(data.error || 'Could not change visibility');
+                window.location.reload();
+            } catch (e) {
+                alert(e.message);
+                btn.disabled = false;
+            }
+        });
+    </script>
+    <?php endif; ?>
 
     <!-- Hero Section -->
     <section class="bg-gradient-to-br from-brand-700 via-brand-600 to-purple-700 text-white">
@@ -544,8 +587,8 @@ $modulesJson = json_encode($modules, JSON_HEX_TAG | JSON_HEX_AMP);
             healthScore: <?= json_encode($summary['health_score'] ?? 0) ?>
         };
     </script>
-    <script src="assets/js/report.js"></script>
-    <script src="assets/js/report-export.js"></script>
+    <script src="/assets/js/report.js"></script>
+    <script src="/assets/js/report-export.js"></script>
 
 </body>
 </html>

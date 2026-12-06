@@ -23,13 +23,13 @@ class ReportGenerator
     /**
      * Generate the complete report data payload for rendering.
      */
-    public function generate(int $projectId): array
+    public function generate(int $projectId, int $pageLimit = 500): array
     {
         return [
             'hero' => $this->getHeroData($projectId),
             'overview' => $this->getOverviewCards($projectId),
             'modules' => $this->getModuleBreakdown($projectId),
-            'pages' => $this->getDetailedResults($projectId),
+            'pages' => $this->getDetailedResults($projectId, $pageLimit),
             'summary' => $this->getSummary($projectId),
         ];
     }
@@ -45,7 +45,7 @@ class ReportGenerator
         );
 
         $stats = $this->db->query(
-            "SELECT COUNT(*) as total_urls,
+            "SELECT COUNT(DISTINCT pp.id) as total_urls,
                     COUNT(DISTINCT CASE WHEN par.id IS NOT NULL THEN pp.id END) as audited_pages,
                     MAX(par.checked_at) as last_audit_date
              FROM project_pages pp
@@ -156,7 +156,7 @@ class ReportGenerator
                     lorem.result_status as lorem_status, lorem.result_value as lorem_value, lorem.checked_at as lorem_checked,
                     staging.result_status as staging_status, staging.result_value as staging_value, staging.checked_at as staging_checked,
                     word.result_status as word_status, word.result_value as word_value, word.checked_at as word_checked,
-                    GREATEST(
+                    NULLIF(GREATEST(
                         COALESCE(h1.checked_at, '1970-01-01'),
                         COALESCE(meta.checked_at, '1970-01-01'),
                         COALESCE(noindex.checked_at, '1970-01-01'),
@@ -164,7 +164,7 @@ class ReportGenerator
                         COALESCE(lorem.checked_at, '1970-01-01'),
                         COALESCE(staging.checked_at, '1970-01-01'),
                         COALESCE(word.checked_at, '1970-01-01')
-                    ) as last_audited
+                    ), '1970-01-01') as last_audited
                   FROM project_pages pp
                   LEFT JOIN page_audit_results h1 ON pp.id = h1.project_page_id AND h1.module_name = 'h1_audit'
                   LEFT JOIN page_audit_results meta ON pp.id = meta.project_page_id AND meta.module_name = 'meta_audit'

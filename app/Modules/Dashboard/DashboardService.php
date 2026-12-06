@@ -282,7 +282,7 @@ class DashboardService
                 'subtitle' => '/report/' . $r['report_slug'],
                 'id' => $r['id'],
                 'icon' => 'bi-file-earmark-text',
-                'url' => 'report.php?slug=' . urlencode($r['report_slug']),
+                'url' => '/report/' . rawurlencode($r['report_slug']),
             ];
         }
 
