@@ -12,7 +12,7 @@
  *   - cleanup: Clean up old logs and resolved retries (super_admin only)
  */
 
-require __DIR__ . '/../app/bootstrap.php';
+require_once __DIR__ . '/../app/bootstrap.php';
 
 use App\Middleware\ApiAuthMiddleware;
 use App\Middleware\RoleMiddleware;
@@ -122,7 +122,10 @@ function handleSafeguards(): void
 
 function handleLogs(): void
 {
-    $category = input('category', 'system');
+    $category = (string) input('category', 'system');
+    if (!preg_match('/^[a-z_]{1,32}$/', $category)) {
+        jsonResponse(['error' => 'Invalid log category'], 400);
+    }
     $lines = (int) (input('lines') ?: 50);
 
     $logger = LoggingService::getInstance();

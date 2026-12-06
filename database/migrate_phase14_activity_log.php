@@ -6,9 +6,14 @@
  * The table exists in install.sql but is NOT created by the migration
  * sequence listed in DEPLOY.md, so existing deployments are missing it.
  *
- * Run this once against the live database via phpMyAdmin SQL tab,
- * or via: mysql -h localhost -u <user> -p <db> < migrations_phase14_part1.sql
+ * Run this once against an existing deployment that predates activity_log.
+ * CLI only: php database/migrate_phase14_activity_log.php
  */
+
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 
 require __DIR__ . '/../app/bootstrap.php';
 

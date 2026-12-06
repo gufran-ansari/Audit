@@ -36,7 +36,7 @@ class CsrfMiddleware {
             return false;
         }
         
-        return hash_equals($_SESSION['csrf_token'], $token);
+        return is_string($token) && hash_equals($_SESSION['csrf_token'], $token);
     }
     
     /**

@@ -176,6 +176,16 @@ class SecurityService
      */
     public static function getClientIp(): string
     {
+        $remote = $_SERVER['REMOTE_ADDR'] ?? '';
+
+        // Forwarding headers are client-controlled. Only honour them when the
+        // direct peer is a configured proxy (TRUSTED_PROXIES in .env, comma list),
+        // otherwise anyone could rotate X-Forwarded-For to dodge rate limits.
+        $trusted = array_filter(array_map('trim', explode(',', (string) (getenv('TRUSTED_PROXIES') ?: ''))));
+        if (!in_array($remote, $trusted, true)) {
+            return filter_var($remote, FILTER_VALIDATE_IP) ? $remote : '0.0.0.0';
+        }
+
         $headers = ['HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'REMOTE_ADDR'];
 
         foreach ($headers as $header) {

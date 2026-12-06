@@ -51,6 +51,10 @@ class SettingsValidator
             }
         }
 
+        if ((!$isUpdate || isset($data['role'])) && !in_array($data['role'] ?? 'admin', ['admin', 'super_admin'], true)) {
+            $this->errors['role'] = 'Role must be admin or super_admin';
+        }
+
         if (!$isUpdate) {
             // Password required for new admins
             if (empty($data['password'])) {

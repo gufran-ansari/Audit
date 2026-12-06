@@ -221,7 +221,7 @@ class SettingsController
         $data = [];
         if (input('name') !== null) $data['name'] = input('name');
         if (input('email') !== null) $data['email'] = input('email');
-        if (input('password') !== null) $data['password'] = '[REDACTED]';
+        // Password changes go through the dedicated reset_password action.
         if (input('role') !== null) $data['role'] = input('role');
 
         $result = $this->service->updateAdmin($userId, $data);

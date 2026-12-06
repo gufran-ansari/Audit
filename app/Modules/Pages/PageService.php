@@ -45,6 +45,13 @@ class PageService
      */
     public function importFromSitemap(int $sitemapId): array
     {
+        if (!$this->authorizationService->canAccessSitemap($sitemapId)) {
+            return [
+                'success' => false,
+                'error' => 'Sitemap not found'
+            ];
+        }
+
         $sitemap = $this->sitemapRepository->findById($sitemapId);
         
         if (!$sitemap) {

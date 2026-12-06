@@ -30,19 +30,19 @@ class AuthService {
             ];
         }
         
-        // Check if user is active
-        if (!$this->userModel->isActive($user)) {
-            return [
-                'success' => false,
-                'message' => 'Your account has been deactivated.'
-            ];
-        }
-        
-        // Verify password
+        // Verify password first so the response never reveals whether an
+        // account exists or is deactivated to someone without the password.
         if (!$this->userModel->verifyPassword($password, $user['password'])) {
             return [
                 'success' => false,
                 'message' => 'Invalid email or password.'
+            ];
+        }
+
+        if (!$this->userModel->isActive($user)) {
+            return [
+                'success' => false,
+                'message' => 'Your account has been deactivated.'
             ];
         }
         
@@ -70,6 +70,9 @@ class AuthService {
         $_SESSION['user_role'] = $user['role'];
         $_SESSION['logged_in'] = true;
         $_SESSION['login_time'] = time();
+
+        // New privilege level => new CSRF token
+        \App\Middleware\CsrfMiddleware::regenerateToken();
     }
     
     /**
@@ -98,7 +101,26 @@ class AuthService {
      * Check if user is logged in
      */
     public function check() {
-        return isset($_SESSION['logged_in']) && $_SESSION['logged_in'] === true;
+        if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
+            return false;
+        }
+
+        // Re-validate the session against the database once per request so a
+        // deactivated/deleted user or a changed role takes effect immediately.
+        static $validatedFor = null;
+        $userId = (int) ($_SESSION['user_id'] ?? 0);
+        if ($validatedFor !== $userId) {
+            $user = $userId ? $this->userModel->findById($userId) : null;
+            if (!$user || !$this->userModel->isActive($user)) {
+                $this->logout();
+                return false;
+            }
+            $_SESSION['user_role'] = $user['role'];
+            $_SESSION['user_name'] = $user['name'];
+            $_SESSION['user_email'] = $user['email'];
+            $validatedFor = $userId;
+        }
+        return true;
     }
     
     /**

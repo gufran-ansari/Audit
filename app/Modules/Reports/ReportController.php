@@ -67,6 +67,11 @@ class ReportController
             return;
         }
 
+        if (!\App\Services\AuthorizationService::getInstance()->canAccessProject($projectId)) {
+            jsonResponse(['error' => 'Project not found'], 404);
+            return;
+        }
+
         $repo = new ReportRepository();
         $report = $repo->findByProject($projectId);
 

@@ -26,6 +26,15 @@ RewriteRule ^cron/ - [F,L]
 RewriteRule ^docs/ - [F,L]
 RewriteRule ^vendor/ - [F,L]
 
+RewriteRule ^resources/ - [F,L]
+RewriteRule ^templates/ - [F,L]
+RewriteRule ^libs/ - [F,L]
+
+# Block non-public file types anywhere (schema dumps, docs, archives, logs, scripts)
+<FilesMatch "\.(sql|md|txt|log|zip|gz|tar|sh|ini|neon|lock|bak|env)$">
+    Require all denied
+</FilesMatch>
+
 # Block access to hidden files (except .htaccess)
 RewriteRule (^\.|/\.) - [F,L]
 

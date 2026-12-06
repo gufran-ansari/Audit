@@ -5,7 +5,12 @@
  * Run this script to add security monitoring configuration to the database.
  */
 
-require __DIR__ . '/app/bootstrap.php';
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
+require __DIR__ . '/../app/bootstrap.php';
 
 use App\Modules\Settings\SettingsRepository;
 

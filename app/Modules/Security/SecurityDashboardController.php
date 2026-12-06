@@ -350,6 +350,8 @@ class SecurityDashboardController
             }
         }
 
-        return true;
+        // Hostname patterns alone miss names that resolve to internal IPs;
+        // resolve and check every address with the shared SSRF validator.
+        return (new \App\Services\SecureUrlFetcher())->validateUrl($url)['valid'] === true;
     }
 }

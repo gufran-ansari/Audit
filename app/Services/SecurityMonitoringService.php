@@ -399,13 +399,15 @@ class SecurityMonitoringService
             }
         }
 
-        return true;
+        // Hostname patterns alone miss names that resolve to internal IPs;
+        // resolve and check every address with the shared SSRF validator.
+        return (new \App\Services\SecureUrlFetcher())->validateUrl($url)['valid'] === true;
     }
 
     /**
      * Deliver webhook with timeout and retry
      */
-    private function deliverWebhook(string $url, array $payload): void
+    private function deliverWebhook(string $url, array $payload, int $attempt = 1): void
     {
         $ch = curl_init($url);
         curl_setopt_array($ch, [
@@ -437,9 +439,9 @@ class SecurityMonitoringService
         ]);
 
         // Simple retry on failure (could be queued for better reliability)
-        if ($error !== '' || $httpCode < 200 || $httpCode >= 300) {
+        if (($error !== '' || $httpCode < 200 || $httpCode >= 300) && $attempt < 2) {
             sleep(1);
-            $this->deliverWebhook($url, $payload); // One retry
+            $this->deliverWebhook($url, $payload, $attempt + 1); // One retry only
         }
     }
 

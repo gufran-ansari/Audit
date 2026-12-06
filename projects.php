@@ -95,9 +95,12 @@ $csrfToken = CsrfMiddleware::getToken() ?: CsrfMiddleware::generateToken();
                         <p class="text-sm font-semibold text-gray-800 truncate"><?= htmlspecialchars($currentUser['name']) ?></p>
                         <p class="text-xs text-gray-500 truncate"><?= htmlspecialchars(ucfirst($currentUser['role'])) ?></p>
                     </div>
-                    <a href="/login.php?action=logout" class="text-gray-400 hover:text-gray-600" title="Logout">
-                        <i class="bi bi-box-arrow-right"></i>
-                    </a>
+                    <form method="POST" action="/login.php?action=logout" class="inline">
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(\App\Middleware\CsrfMiddleware::getToken() ?? '') ?>">
+                        <button type="submit" class="text-gray-400 hover:text-gray-600" title="Logout">
+                            <i class="bi bi-box-arrow-right"></i>
+                        </button>
+                    </form>
                 </div>
             </div>
             

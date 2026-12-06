@@ -411,12 +411,15 @@ class AuthorizationService
         }
 
         // Verify all pages belong to this project
+        $pageIds = array_values(array_unique(array_map('intval', $pageIds)));
         $placeholders = implode(',', array_fill(0, count($pageIds), '?'));
         $query = "SELECT COUNT(*) as count 
                   FROM project_pages 
-                  WHERE id IN ($placeholders) AND project_id = :project_id";
-        
-        $params = array_merge($pageIds, ['project_id' => $projectId]);
+                  WHERE id IN ($placeholders) AND project_id = ?";
+
+        // Native prepares cannot mix positional and named placeholders.
+        $pageIds = array_values(array_unique(array_map('intval', $pageIds)));
+        $params = array_merge($pageIds, [$projectId]);
         $result = $this->db->query($query, $params);
         
         if (!$result) {
@@ -449,13 +452,15 @@ class AuthorizationService
         }
 
         // Verify all jobs belong to user's projects
+        $jobIds = array_values(array_unique(array_map('intval', $jobIds)));
         $placeholders = implode(',', array_fill(0, count($jobIds), '?'));
         $query = "SELECT COUNT(*) as count 
                   FROM audit_jobs aj
                   INNER JOIN projects p ON p.id = aj.project_id
-                  WHERE aj.id IN ($placeholders) AND p.created_by = :user_id";
-        
-        $params = array_merge($jobIds, ['user_id' => $userId]);
+                  WHERE aj.id IN ($placeholders) AND p.created_by = ?";
+
+        $jobIds = array_values(array_unique(array_map('intval', $jobIds)));
+        $params = array_merge($jobIds, [$userId]);
         $result = $this->db->query($query, $params);
         
         if (!$result) {

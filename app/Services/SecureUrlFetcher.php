@@ -18,6 +18,7 @@ class SecureUrlFetcher
     
     // Private IPv4 ranges (RFC 1918)
     private const PRIVATE_IPV4_RANGES = [
+        '0.0.0.0/8',          // "This network" (0.0.0.0 reaches localhost on Linux)
         '10.0.0.0/8',
         '172.16.0.0/12',
         '192.168.0.0/16',
@@ -453,11 +454,11 @@ class SecureUrlFetcher
             if ($i === $bytes - 1) {
                 $remainingBits = $bits % 8;
                 if ($remainingBits !== 0) {
-                    $mask = 0xFF << (8 - $remainingBits);
+                    $mask = (0xFF << (8 - $remainingBits)) & 0xFF;
                 }
             }
             
-            if (($binaryIp[$i] & $mask) !== ($rangeBinary[$i] & $mask)) {
+            if ((ord($binaryIp[$i]) & $mask) !== (ord($rangeBinary[$i]) & $mask)) {
                 return false;
             }
         }

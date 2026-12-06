@@ -193,6 +193,11 @@ class PageController
             return;
         }
 
+        if (!\App\Services\AuthorizationService::getInstance()->canAccessPage($pageId)) {
+            jsonResponse(['error' => 'Page not found'], 404);
+            return;
+        }
+
         $repository = new PageRepository();
         $page = $repository->findById($pageId);
 
@@ -220,8 +225,15 @@ class PageController
             return;
         }
 
+        if (!\App\Services\AuthorizationService::getInstance()->canAccessPage($pageId)) {
+            jsonResponse(['error' => 'Page not found'], 404);
+            return;
+        }
+
+        // getByIds() includes the per-module result statuses the detail drawer
+        // needs to offer manual overrides (findById() returns the bare row).
         $repository = new PageRepository();
-        $page = $repository->findById($pageId);
+        $page = $repository->getByIds([$pageId])[0] ?? null;
 
         if (!$page) {
             jsonResponse(['error' => 'Page not found'], 404);

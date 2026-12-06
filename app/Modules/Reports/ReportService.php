@@ -154,8 +154,9 @@ class ReportService
         $slug = trim($slug, '-');
         $slug = substr($slug, 0, 40);
 
-        // Append short random suffix for uniqueness
-        $suffix = substr(bin2hex(random_bytes(2)), 0, 4);
+        // Random suffix: public reports are reachable by slug alone, so it must
+        // not be guessable (64 bits).
+        $suffix = bin2hex(random_bytes(8));
 
         return $slug . '-' . $suffix;
     }

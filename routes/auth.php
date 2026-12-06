@@ -5,7 +5,7 @@
  * Handles authentication-related requests
  */
 
-require __DIR__ . '/../app/bootstrap.php';
+require_once __DIR__ . '/../app/bootstrap.php';
 
 use App\Controllers\AuthController;
 
@@ -23,6 +23,10 @@ switch ($action) {
         break;
         
     case 'logout':
+        if (!isMethod('POST')) {
+            jsonResponse(['error' => 'Method not allowed'], 405);
+        }
+        (new \App\Middleware\CsrfMiddleware())->handle();
         $controller->logout();
         break;
         

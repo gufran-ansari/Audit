@@ -6,7 +6,7 @@
  * Validates report slug and visibility before exporting.
  */
 
-require __DIR__ . '/../app/bootstrap.php';
+require_once __DIR__ . '/../app/bootstrap.php';
 
 use App\Modules\Reports\ReportService;
 use App\Modules\Reports\ReportGenerator;
@@ -79,7 +79,7 @@ function exportCsv(array $data, array $report): void
     $pages = $data['pages'] ?? [];
     foreach ($pages as $page) {
         fputcsv($output, [
-            $page['original_url'] ?? '',
+            csvSafe($page['original_url'] ?? ''),
             formatStatus($page['h1_status'] ?? null),
             formatStatus($page['meta_status'] ?? null),
             formatStatus($page['noindex_status'] ?? null),
@@ -294,4 +294,13 @@ function formatStatusShort(?string $status): string
     if (!$status) return '—';
     $map = ['PASS' => '✓', 'WARNING' => '!', 'FAIL' => '✗', 'ERROR' => '✗✗'];
     return $map[$status] ?? '—';
+}
+
+/**
+ * Neutralise spreadsheet formulas (=, +, -, @, tab, CR) in user-controlled cells.
+ */
+function csvSafe($value): string
+{
+    $value = (string) $value;
+    return ($value !== '' && strpbrk($value[0], "=+-@\t\r") !== false) ? "'" . $value : $value;
 }

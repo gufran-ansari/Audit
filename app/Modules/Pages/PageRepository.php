@@ -85,64 +85,8 @@ class PageRepository
                   LEFT JOIN page_audit_results word ON pp.id = word.project_page_id AND word.module_name = 'word_occurrence_audit'
                   WHERE pp.project_id = :project_id";
         
-        // Filter by sitemap
-        if (!empty($filters['sitemap_id'])) {
-            $query .= " AND pp.sitemap_id = :sitemap_id";
-            $params['sitemap_id'] = $filters['sitemap_id'];
-        }
-        
-        // Filter by URL status
-        if (!empty($filters['url_status'])) {
-            $query .= " AND pp.url_status = :url_status";
-            $params['url_status'] = $filters['url_status'];
-        }
-        
-        // Search by URL
-        if (!empty($filters['search'])) {
-            $query .= " AND (pp.original_url LIKE :search OR pp.normalized_url LIKE :search)";
-            $params['search'] = '%' . $filters['search'] . '%';
-        }
-        
-        // Filter by audit status
-        if (!empty($filters['audit_status'])) {
-            $status = $filters['audit_status'];
-            $query .= " AND (h1.result_status = :audit_status 
-                         OR meta.result_status = :audit_status 
-                         OR noindex.result_status = :audit_status 
-                         OR faq.result_status = :audit_status
-                         OR lorem.result_status = :audit_status
-                         OR staging.result_status = :audit_status)";
-            $params['audit_status'] = $status;
-        }
-        
-        // Filter by specific module status
-        if (!empty($filters['module_name']) && !empty($filters['module_status'])) {
-            $moduleAlias = str_replace('_audit', '', $filters['module_name']);
-            $query .= " AND {$moduleAlias}.result_status = :module_status";
-            $params['module_status'] = $filters['module_status'];
-        }
-        
-        // Filter by audit date range
-        if (!empty($filters['audit_date_from'])) {
-            $query .= " AND (h1.checked_at >= :date_from 
-                         OR meta.checked_at >= :date_from 
-                         OR noindex.checked_at >= :date_from 
-                         OR faq.checked_at >= :date_from
-                         OR lorem.checked_at >= :date_from
-                         OR staging.checked_at >= :date_from)";
-            $params['date_from'] = $filters['audit_date_from'];
-        }
-        
-        if (!empty($filters['audit_date_to'])) {
-            $query .= " AND (h1.checked_at <= :date_to 
-                         OR meta.checked_at <= :date_to 
-                         OR noindex.checked_at <= :date_to 
-                         OR faq.checked_at <= :date_to
-                         OR lorem.checked_at <= :date_to
-                         OR staging.checked_at <= :date_to)";
-            $params['date_to'] = $filters['audit_date_to'];
-        }
-        
+        $query .= $this->buildFilterSql($filters, $params);
+
         $query .= " ORDER BY pp.created_at DESC
                    LIMIT :limit OFFSET :offset";
         
@@ -355,45 +299,11 @@ class PageRepository
                   LEFT JOIN page_audit_results faq ON pp.id = faq.project_page_id AND faq.module_name = 'faq_schema_audit'
                   LEFT JOIN page_audit_results lorem ON pp.id = lorem.project_page_id AND lorem.module_name = 'lorem_audit'
                   LEFT JOIN page_audit_results staging ON pp.id = staging.project_page_id AND staging.module_name = 'staging_audit'
+                  LEFT JOIN page_audit_results word ON pp.id = word.project_page_id AND word.module_name = 'word_occurrence_audit'
                   WHERE pp.project_id = :project_id";
         
-        // Filter by sitemap
-        if (!empty($filters['sitemap_id'])) {
-            $query .= " AND pp.sitemap_id = :sitemap_id";
-            $params['sitemap_id'] = $filters['sitemap_id'];
-        }
-        
-        // Filter by URL status
-        if (!empty($filters['url_status'])) {
-            $query .= " AND pp.url_status = :url_status";
-            $params['url_status'] = $filters['url_status'];
-        }
-        
-        // Search by URL
-        if (!empty($filters['search'])) {
-            $query .= " AND (pp.original_url LIKE :search OR pp.normalized_url LIKE :search)";
-            $params['search'] = '%' . $filters['search'] . '%';
-        }
-        
-        // Filter by audit status
-        if (!empty($filters['audit_status'])) {
-            $status = $filters['audit_status'];
-            $query .= " AND (h1.result_status = :audit_status 
-                         OR meta.result_status = :audit_status 
-                         OR noindex.result_status = :audit_status 
-                         OR faq.result_status = :audit_status
-                         OR lorem.result_status = :audit_status
-                         OR staging.result_status = :audit_status)";
-            $params['audit_status'] = $status;
-        }
-        
-        // Filter by specific module status
-        if (!empty($filters['module_name']) && !empty($filters['module_status'])) {
-            $moduleAlias = str_replace('_audit', '', $filters['module_name']);
-            $query .= " AND {$moduleAlias}.result_status = :module_status";
-            $params['module_status'] = $filters['module_status'];
-        }
-        
+        $query .= $this->buildFilterSql($filters, $params);
+
         $result = $this->db->query($query, $params);
         return $result ? (int)$result[0]['count'] : 0;
     }
@@ -409,13 +319,14 @@ class PageRepository
                   FROM project_pages pp
                   LEFT JOIN project_sitemaps ps ON pp.sitemap_id = ps.id
                   WHERE pp.project_id = :project_id 
-                  AND (pp.original_url LIKE :search OR pp.normalized_url LIKE :search)
+                  AND (pp.original_url LIKE :search1 OR pp.normalized_url LIKE :search2)
                   ORDER BY pp.created_at DESC
                   LIMIT :limit OFFSET :offset";
         
         return $this->db->query($query, [
             'project_id' => $projectId,
-            'search' => '%' . $searchTerm . '%',
+            'search1' => '%' . $searchTerm . '%',
+            'search2' => '%' . $searchTerm . '%',
             'limit' => $perPage,
             'offset' => $offset
         ]) ?: [];
@@ -451,7 +362,8 @@ class PageRepository
                   WHERE pp.id IN ($placeholders)";
 
         $stmt = $this->db->getPdo()->prepare($query);
-        $stmt->execute($ids);
+        // Positional binding needs a 0-based list (callers may pass array_filter() output).
+        $stmt->execute(array_values(array_map('intval', $ids)));
         return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
 
@@ -551,7 +463,7 @@ class PageRepository
                   SET url_status = ?, updated_at = NOW() 
                   WHERE id IN ($placeholders)";
 
-        $params = array_merge([$status], $ids);
+        $params = array_merge([$status], array_values($ids));
         $stmt = $this->db->getPdo()->prepare($query);
         return $stmt->execute($params);
     }
@@ -588,5 +500,81 @@ class PageRepository
         $params['offset'] = $offset;
         
         return $this->db->query($query, $params) ?: [];
+    }
+
+    /**
+     * Module name (as sent by the UI) => SQL join alias. Whitelist: the alias is
+     * interpolated into SQL, so never derive it from raw input.
+     */
+    private const MODULE_ALIASES = [
+        'h1_audit' => 'h1',
+        'meta_audit' => 'meta',
+        'noindex_audit' => 'noindex',
+        'faq_schema_audit' => 'faq',
+        'lorem_audit' => 'lorem',
+        'staging_audit' => 'staging',
+        'word_occurrence_audit' => 'word',
+    ];
+
+    private const RESULT_STATUSES = ['PASS', 'FAIL', 'WARNING', 'ERROR', 'NOT_RUN'];
+
+    /**
+     * Build the shared WHERE clauses for page listing/counting.
+     * Native prepares forbid reusing a named placeholder, so each use gets its own name.
+     */
+    private function buildFilterSql(array $filters, array &$params): string
+    {
+        $sql = '';
+        $aliases = array_values(self::MODULE_ALIASES);
+
+        if (!empty($filters['sitemap_id'])) {
+            $sql .= " AND pp.sitemap_id = :sitemap_id";
+            $params['sitemap_id'] = (int) $filters['sitemap_id'];
+        }
+
+        if (!empty($filters['url_status'])) {
+            $sql .= " AND pp.url_status = :url_status";
+            $params['url_status'] = $filters['url_status'];
+        }
+
+        if (!empty($filters['search'])) {
+            $sql .= " AND (pp.original_url LIKE :search1 OR pp.normalized_url LIKE :search2)";
+            $params['search1'] = $params['search2'] = '%' . $filters['search'] . '%';
+        }
+
+        if (!empty($filters['audit_status'])) {
+            $parts = [];
+            foreach ($aliases as $i => $alias) {
+                $parts[] = "{$alias}.result_status = :audit_status{$i}";
+                $params["audit_status{$i}"] = $filters['audit_status'];
+            }
+            $sql .= ' AND (' . implode(' OR ', $parts) . ')';
+        }
+
+        if (!empty($filters['module_name']) && !empty($filters['module_status'])) {
+            $alias = self::MODULE_ALIASES[$filters['module_name']] ?? null;
+            $status = strtoupper((string) $filters['module_status']);
+            if ($alias !== null && in_array($status, self::RESULT_STATUSES, true)) {
+                if ($status === 'NOT_RUN') {
+                    $sql .= " AND ({$alias}.result_status IS NULL OR {$alias}.result_status = 'NOT_RUN')";
+                } else {
+                    $sql .= " AND {$alias}.result_status = :module_status";
+                    $params['module_status'] = $status;
+                }
+            }
+        }
+
+        foreach (['audit_date_from' => '>=', 'audit_date_to' => '<='] as $key => $op) {
+            if (!empty($filters[$key])) {
+                $parts = [];
+                foreach ($aliases as $i => $alias) {
+                    $parts[] = "{$alias}.checked_at {$op} :{$key}{$i}";
+                    $params["{$key}{$i}"] = $filters[$key];
+                }
+                $sql .= ' AND (' . implode(' OR ', $parts) . ')';
+            }
+        }
+
+        return $sql;
     }
 }

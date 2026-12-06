@@ -617,10 +617,10 @@ async function loadJobStatusPanel() {
             const mods = (job.selected_modules || []).join(', ');
             html += `<div class="flex items-center gap-3 py-2 border-b border-gray-100 last:border-0">
                 <div class="flex-1 min-w-0">
-                    <div class="flex items-center gap-2">${badge}<span class="text-xs text-gray-600 truncate">${mods}</span></div>
+                    <div class="flex items-center gap-2">${badge}<span class="text-xs text-gray-600 truncate">${escapeHtmlAttr(mods)}</span></div>
                     ${job.status === 'processing' ? `<div class="mt-1 w-full bg-gray-200 rounded-full h-1.5"><div class="bg-indigo-600 h-1.5 rounded-full" style="width:${pct}%"></div></div><p class="text-xs text-gray-500 mt-0.5">${job.processed_pages}/${job.total_pages} (${pct}%)</p>` : ''}
                     ${job.status === 'completed' ? `<p class="text-xs text-gray-500 mt-0.5">${job.success_count} ok, ${job.failed_count} failed</p>` : ''}
-                    ${job.status === 'failed' ? `<p class="text-xs text-red-500 mt-0.5 truncate">${job.error_message || 'Error'}</p>` : ''}
+                    ${job.status === 'failed' ? `<p class="text-xs text-red-500 mt-0.5 truncate">${escapeHtmlAttr(job.error_message || 'Error')}</p>` : ''}
                 </div>
                 ${job.status === 'processing' ? `<button onclick="pauseJob(${job.id})" class="text-gray-400 hover:text-yellow-600" title="Pause"><i class="bi bi-pause-circle"></i></button>` : ''}
                 ${job.status === 'queued' ? `<button onclick="cancelJob(${job.id})" class="text-gray-400 hover:text-red-600" title="Cancel"><i class="bi bi-x-circle"></i></button>` : ''}

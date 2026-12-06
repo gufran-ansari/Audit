@@ -37,6 +37,25 @@ class RateLimiter
     public function attempt(string $key, int $maxAttempts = 5, int $windowSeconds = 900): bool
     {
         $file = $this->getFile($key);
+
+        // Hold an exclusive lock across read-check-write so parallel requests
+        // cannot all read the same count and slip past the limit.
+        $lock = @fopen($file . '.lock', 'c');
+        if ($lock) {
+            flock($lock, LOCK_EX);
+        }
+        try {
+            return $this->attemptLocked($file, $maxAttempts, $windowSeconds);
+        } finally {
+            if ($lock) {
+                flock($lock, LOCK_UN);
+                fclose($lock);
+            }
+        }
+    }
+
+    private function attemptLocked(string $file, int $maxAttempts, int $windowSeconds): bool
+    {
         $data = $this->loadData($file);
         $now = time();
 
@@ -120,7 +139,7 @@ class RateLimiter
     public function cleanup(int $maxAge = 3600): int
     {
         $removed = 0;
-        $files = glob($this->storageDir . '/*.limit');
+        $files = array_merge(glob($this->storageDir . '/*.limit') ?: [], glob($this->storageDir . '/*.limit.lock') ?: []);
         if (!$files) return 0;
 
         $now = time();

@@ -3,7 +3,7 @@
  * Settings API Routes (Super Admin only)
  */
 
-require __DIR__ . '/../app/bootstrap.php';
+require_once __DIR__ . '/../app/bootstrap.php';
 
 use App\Modules\Settings\SettingsController;
 

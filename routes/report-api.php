@@ -7,7 +7,7 @@
  * Read-only — no mutations.
  */
 
-require __DIR__ . '/../app/bootstrap.php';
+require_once __DIR__ . '/../app/bootstrap.php';
 
 use App\Modules\Reports\ReportService;
 use App\Modules\Reports\ReportDataLoader;

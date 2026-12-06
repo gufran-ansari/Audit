@@ -5,7 +5,7 @@
  * Handles all page/URL-related API requests
  */
 
-require __DIR__ . '/../app/bootstrap.php';
+require_once __DIR__ . '/../app/bootstrap.php';
 
 use App\Modules\Pages\PageController;
 

@@ -14,7 +14,7 @@
  *   - logs: Get job logs
  */
 
-require __DIR__ . '/../app/bootstrap.php';
+require_once __DIR__ . '/../app/bootstrap.php';
 
 use App\Middleware\ApiAuthMiddleware;
 use App\Services\ActivityLogService;
@@ -25,12 +25,11 @@ use App\Services\ModuleRegistry;
 use App\Jobs\JobProcessor;
 use App\Modules\WordOccurrenceAudit\WordOccurrenceValidator;
 
-// Check if this is a cron request (no HTTP referer, specific user agent, or CLI)
-// Cron bypasses HTTP entirely by calling JobProcessor directly
-$isApiRequest = strpos($_SERVER['REQUEST_URI'] ?? '', '/api/') === 0 || strpos($_SERVER['REQUEST_URI'] ?? '', '/api?') !== false;
-$isCronRequest = php_sapi_name() === 'cli' || 
-    (isset($_SERVER['HTTP_USER_AGENT']) && strpos($_SERVER['HTTP_USER_AGENT'], 'cron') !== false) ||
-    (isset($_SERVER['HTTP_X_CRON']) && $_SERVER['HTTP_X_CRON'] === '1');
+// Cron runs cron/process_jobs.php from the CLI and calls JobProcessor directly.
+// Every HTTP request must pass CSRF; request headers (User-Agent, X-Cron) are
+// client-controlled and must not switch it off.
+$isApiRequest = strpos($_SERVER['REQUEST_URI'] ?? '', '/api/') !== false || strpos($_SERVER['REQUEST_URI'] ?? '', '/api?') !== false;
+$isCronRequest = php_sapi_name() === 'cli';
 
 $activityLog = ActivityLogService::getInstance();
 
@@ -131,6 +130,12 @@ function handleCreate(JobService $jobService): void
         return;
     }
 
+    global $authorizationService;
+    if (!$authorizationService->canAccessProject($projectId)) {
+        jsonResponse(['error' => 'Project not found'], 404);
+        return;
+    }
+
     // Parse module keys
     $modulesInput = input('modules');
     if (is_string($modulesInput)) {
@@ -215,8 +220,13 @@ function handleProcess(): void
             'job_id' => null,
         ]);
     } else {
+        global $authorizationService;
         $jobService = new JobService();
-        $job = $jobService->getById($jobId);
+        // The queue is shared; only return details of a job the caller can access.
+        $job = $authorizationService->canAccessJob($jobId) ? $jobService->getById($jobId) : null;
+        if ($job === null) {
+            $jobId = null;
+        }
 
         if ($job) {
             $activityLog->log(
@@ -250,6 +260,12 @@ function handleRun(): void
     $jobId = (int) input('job_id');
     if (!$jobId) {
         jsonResponse(['error' => 'Job ID is required'], 400);
+        return;
+    }
+
+    global $authorizationService;
+    if (!$authorizationService->canAccessJob($jobId)) {
+        jsonResponse(['error' => 'Job not found'], 404);
         return;
     }
 
@@ -314,6 +330,12 @@ function handleList(JobService $jobService): void
         return;
     }
 
+    global $authorizationService;
+    if (!$authorizationService->canAccessProject($projectId)) {
+        jsonResponse(['error' => 'Project not found'], 404);
+        return;
+    }
+
     $jobs = $jobService->getByProject($projectId);
 
     jsonResponse([
@@ -330,6 +352,12 @@ function handleCounts(JobService $jobService): void
         return;
     }
 
+    global $authorizationService;
+    if (!$authorizationService->canAccessProject($projectId)) {
+        jsonResponse(['error' => 'Project not found'], 404);
+        return;
+    }
+
     $counts = $jobService->getStatusCounts($projectId);
 
     jsonResponse([
@@ -340,6 +368,8 @@ function handleCounts(JobService $jobService): void
 
 function handlePause(JobService $jobService): void
 {
+    global $activityLog;
+
     if (!isMethod('POST')) {
         jsonResponse(['error' => 'Method not allowed'], 405);
         return;
