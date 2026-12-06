@@ -38,7 +38,7 @@ TRUSTED_PROXIES=          # only if PHP sits behind a reverse proxy / load balan
 
 **New installation:** create an empty database and import `database/install.sql` (phpMyAdmin → Import, or `mysql -u USER -p DB_NAME < database/install.sql`). It creates all tables and seeds the super admin and default settings.
 
-**Existing installation (upgrade):** back up the database, then run once from the project folder:
+**Existing installation (upgrade):** back up the database, then either sign in as a Super Admin and press **Upgrade database** on the banner (or open `/upgrade.php`), or run from the project folder:
 
 ```bash
 php database/migrate_2026_12_fixes.php

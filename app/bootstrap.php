@@ -130,7 +130,9 @@ set_error_handler(function($errno, $errstr, $errfile, $errline) {
 
 // Set exception handler
 set_exception_handler(function($exception) {
-    logMessage('Uncaught Exception: ' . $exception->getMessage() . ' in ' . $exception->getFile() . ':' . $exception->getLine(), 'critical');
+    $cause = $exception->getPrevious() ? ' | cause: ' . $exception->getPrevious()->getMessage() : '';
+    logMessage('Uncaught Exception: ' . $exception->getMessage() . $cause . ' in ' . $exception->getFile() . ':' . $exception->getLine()
+        . ' | ' . ($_SERVER['REQUEST_METHOD'] ?? 'CLI') . ' ' . ($_SERVER['REQUEST_URI'] ?? ''), 'critical');
     
     $config = require __DIR__ . '/../config/app.php';
     
@@ -144,7 +146,9 @@ set_exception_handler(function($exception) {
     } else {
         http_response_code(500);
         // Never expose internals in production
-        if (isAjax() || (isset($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'application/json') !== false)) {
+        $uri = $_SERVER['REQUEST_URI'] ?? '';
+        $isApi = strpos($uri, '/api/') !== false || preg_match('#/report/[^/]+/api#', $uri);
+        if ($isApi || isAjax() || (isset($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'application/json') !== false)) {
             header('Content-Type: application/json');
             echo json_encode(['error' => 'An internal error occurred.']);
         } else {

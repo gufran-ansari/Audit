@@ -82,3 +82,18 @@ $nav = function (string $key, string $href, string $icon, string $label) use ($a
         </header>
 
         <main id="main" class="flex-1 overflow-y-auto px-5 lg:px-8 py-6">
+<?php
+// Super Admins: warn when the database schema is older than the code.
+// Checked at most every 5 minutes once it is known to be current.
+if ($isSuper && basename($_SERVER['SCRIPT_NAME'] ?? '') !== 'upgrade.php'
+    && (time() - (int) ($_SESSION['schema_ok_at'] ?? 0)) > 300) {
+    if ((new \App\Services\SchemaUpgrader())->needsUpgrade()) {
+        echo '<div class="mb-5 flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">'
+            . '<i class="bi bi-database-exclamation text-lg"></i>'
+            . '<span class="flex-1 min-w-[16rem]"><b>Database upgrade needed.</b> Some pages will fail until the database matches this version of the app.</span>'
+            . '<a href="/upgrade.php" class="btn btn-primary !py-1.5">Review and upgrade</a></div>';
+    } else {
+        $_SESSION['schema_ok_at'] = time();
+    }
+}
+?>

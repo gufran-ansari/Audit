@@ -76,7 +76,7 @@ class Database {
             return $stmt->fetchAll();
         } catch (PDOException $e) {
             error_log('Query Error: ' . $e->getMessage());
-            throw new \Exception('Database query failed.');
+            throw new \Exception('Database query failed.', 0, $e);
         }
     }
     
@@ -105,7 +105,7 @@ class Database {
             return $this->connection->lastInsertId();
         } catch (PDOException $e) {
             error_log('Query Error: ' . $e->getMessage());
-            throw new \Exception('Database query failed.');
+            throw new \Exception('Database query failed.', 0, $e);
         }
     }
     
@@ -119,7 +119,7 @@ class Database {
             return $stmt->rowCount();
         } catch (PDOException $e) {
             error_log('Query Error: ' . $e->getMessage());
-            throw new \Exception('Database query failed.');
+            throw new \Exception('Database query failed.', 0, $e);
         }
     }
     
