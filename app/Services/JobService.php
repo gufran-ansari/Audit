@@ -76,7 +76,7 @@ class JobService
             'batch_size' => $batchSize,
         ]);
 
-        return $this->getById($id);
+        return $this->getByIdInternal((int) $id);
     }
 
     // ─── STATE TRANSITIONS ─────────────────────────────────────
@@ -88,7 +88,7 @@ class JobService
     {
         // Atomic claim: only transition from 'queued' to prevent double-processing
         $query = "UPDATE audit_jobs 
-                  SET status = 'processing', started_at = NOW(), last_heartbeat = NOW()
+                  SET status = 'processing', started_at = COALESCE(started_at, NOW()), last_heartbeat = NOW()
                   WHERE id = :id AND status = 'queued'";
 
         $success = $this->db->execute($query, ['id' => $jobId]);
@@ -125,7 +125,7 @@ class JobService
     {
         $query = "UPDATE audit_jobs 
                   SET status = 'failed', completed_at = NOW(), error_message = :error, last_heartbeat = NOW()
-                  WHERE id = :id";
+                  WHERE id = :id AND status NOT IN ('completed', 'failed')";
 
         $success = $this->db->execute($query, [
             'id' => $jobId,
@@ -160,6 +160,56 @@ class JobService
     /**
      * Mark job as interrupted (system-detected).
      */
+    /**
+     * Put a job that yielded for time back in the queue so the next worker
+     * invocation (cron or UI-triggered) continues from last_page_id.
+     * Only applies while still 'processing' (a user pause/cancel wins).
+     */
+    public function requeueJob(int $jobId): bool
+    {
+        return (bool) $this->db->execute(
+            "UPDATE audit_jobs SET status = 'queued', last_heartbeat = NOW()
+             WHERE id = :id AND status = 'processing'",
+            ['id' => $jobId]
+        );
+    }
+
+    /**
+     * Current status of a job (worker uses this to notice pause/cancel).
+     */
+    public function getStatus(int $jobId): ?string
+    {
+        $r = $this->db->query("SELECT status FROM audit_jobs WHERE id = :id", ['id' => $jobId]);
+        return $r ? $r[0]['status'] : null;
+    }
+
+    /**
+     * Re-queue jobs whose worker died (status 'interrupted') so they resume
+     * automatically. Controlled by config audit.background.resumable.
+     */
+    public function requeueInterrupted(): int
+    {
+        return (int) $this->db->execute(
+            "UPDATE audit_jobs SET status = 'queued', last_heartbeat = NULL
+             WHERE status = 'interrupted'"
+        );
+    }
+
+    /**
+     * Serialise job creation per project (prevents duplicate jobs from double
+     * clicks). Returns false if the lock could not be taken in time.
+     */
+    public function lockProject(int $projectId): bool
+    {
+        $r = $this->db->query("SELECT GET_LOCK(:name, 5) AS got", ['name' => 'audit_job_project_' . $projectId]);
+        return (int) ($r[0]['got'] ?? 0) === 1;
+    }
+
+    public function unlockProject(int $projectId): void
+    {
+        $this->db->query("SELECT RELEASE_LOCK(:name) AS released", ['name' => 'audit_job_project_' . $projectId]);
+    }
+
     public function markInterrupted(int $jobId): bool
     {
         $query = "UPDATE audit_jobs 
@@ -252,7 +302,16 @@ class JobService
         if (!$this->authorizationService->canAccessJob($jobId)) {
             return null;
         }
-        
+
+        return $this->getByIdInternal($jobId);
+    }
+
+    /**
+     * Load a job without an authorization check. For the worker/cron (no
+     * session) and for code paths that have already authorised the caller.
+     */
+    public function getByIdInternal(int $jobId): ?array
+    {
         $query = "SELECT aj.*, u.name as created_by_name, p.project_name
                   FROM audit_jobs aj
                   LEFT JOIN users u ON u.id = aj.created_by

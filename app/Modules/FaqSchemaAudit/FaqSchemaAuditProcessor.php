@@ -95,23 +95,33 @@ class FaqSchemaAuditProcessor
         // Look for JSON-LD scripts
         if (preg_match_all('/<script[^>]*type=["\']application\/ld\+json["\'][^>]*>(.*?)<\/script>/is', $html, $matches)) {
             foreach ($matches[1] as $jsonLd) {
-                $data = json_decode($jsonLd, true);
-                
-                if ($data && $this->isFaqSchema($data)) {
+                $data = json_decode(trim($jsonLd), true);
+                if (!is_array($data)) {
+                    continue;
+                }
+
+                // JSON-LD may be a single node, a top-level array of nodes, or
+                // wrap nodes in "@graph" (Yoast and most SEO plugins do this).
+                foreach ($this->collectNodes($data) as $node) {
+                    if (!$this->isFaqSchema($node)) {
+                        continue;
+                    }
                     $hasSchema = true;
                     $schemaCount++;
-                    $schemaType = $data['@type'] ?? 'FAQPage';
-                    
-                    // Count questions
-                    if (isset($data['mainEntity']) && is_array($data['mainEntity'])) {
-                        $questionCount += count($data['mainEntity']);
-                        
-                        // Extract limited snippets (first 2 questions)
-                        $limit = min(2, count($data['mainEntity']));
-                        for ($i = 0; $i < $limit; $i++) {
-                            $question = $data['mainEntity'][$i];
-                            if (isset($question['name'])) {
-                                $snippets[] = substr($question['name'], 0, 100);
+                    $type = $node['@type'] ?? 'FAQPage';
+                    $schemaType = is_array($type) ? implode(',', $type) : $type;
+
+                    $entities = $node['mainEntity'] ?? [];
+                    if (is_array($entities) && isset($entities['@type'])) {
+                        $entities = [$entities]; // single Question object
+                    }
+                    if (is_array($entities)) {
+                        $questionCount += count($entities);
+                        foreach (array_slice(array_values($entities), 0, 2) as $question) {
+                            if (is_array($question) && isset($question['name']) && is_string($question['name'])) {
+                                // Character-safe cut: a byte cut can split a UTF-8
+                                // character and make json_encode() fail on save.
+                                $snippets[] = mb_substr($question['name'], 0, 100, 'UTF-8');
                             }
                         }
                     }
@@ -126,6 +136,30 @@ class FaqSchemaAuditProcessor
             'question_count' => $questionCount,
             'snippets' => $snippets
         ];
+    }
+
+    /**
+     * Flatten a decoded JSON-LD document into its candidate nodes.
+     */
+    private function collectNodes(array $data): array
+    {
+        $nodes = [];
+        $queue = array_is_list($data) ? $data : [$data];
+        while ($queue) {
+            $node = array_shift($queue);
+            if (!is_array($node)) {
+                continue;
+            }
+            if (array_is_list($node)) {
+                array_push($queue, ...$node);
+                continue;
+            }
+            $nodes[] = $node;
+            if (isset($node['@graph']) && is_array($node['@graph'])) {
+                array_push($queue, ...$node['@graph']);
+            }
+        }
+        return $nodes;
     }
 
     /**

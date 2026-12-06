@@ -249,7 +249,7 @@ async function runSelectedPages() {
             formData.append('keyword', wordKeyword);
         }
 
-        const response = await fetch('/api/audit_engine', { method: 'POST', body: formData });
+        const response = await fetch('/api/audit_engine', { method: 'POST', headers: csrfHeaders(), body: formData });
         const data = await response.json();
 
         if (!data.success) {
@@ -317,6 +317,7 @@ async function runProjectAudit(type, extraParams = {}) {
     
     const response = await fetch(endpoint, {
         method: 'POST',
+        headers: csrfHeaders(),
         body: formData
     });
     
@@ -372,6 +373,7 @@ async function runPageAudit(pageId, type, extraParams = {}) {
     
     const response = await fetch(endpoint, {
         method: 'POST',
+        headers: csrfHeaders(),
         body: formData
     });
     
@@ -556,10 +558,18 @@ async function submitBackgroundJob(moduleKeys, wordKeyword) {
     if (moduleKeys.includes('word') && wordKeyword) {
         formData.append('keyword', wordKeyword);
     }
-    const response = await fetch('/api/jobs', { method: 'POST', body: formData });
+    const response = await fetch('/api/jobs', { method: 'POST', headers: csrfHeaders(), body: formData });
     const data = await response.json();
     if (!data.success) throw new Error(data.error || 'Failed to create job');
     return data.job;
+}
+
+/**
+ * Headers for state-changing API calls (CSRF is required on every POST).
+ */
+function csrfHeaders() {
+    const token = getCsrfToken();
+    return token ? { 'X-CSRF-Token': token } : {};
 }
 
 /**
@@ -573,7 +583,12 @@ function getCsrfToken() {
 /**
  * Trigger background processing of the next queued job.
  */
+let jobProcessingInFlight = false;
+
 async function triggerJobProcessing() {
+    // One worker request at a time: each can run ~55s, while polling fires every 5s.
+    if (jobProcessingInFlight) return null;
+    jobProcessingInFlight = true;
     try {
         const csrfToken = getCsrfToken();
         const formData = new FormData();
@@ -588,6 +603,8 @@ async function triggerJobProcessing() {
         return await response.json();
     } catch (e) {
         return null;
+    } finally {
+        jobProcessingInFlight = false;
     }
 }
 
@@ -653,7 +670,7 @@ function startJobPolling() {
     if (jobPollInterval) return;
     jobPollInterval = setInterval(async () => {
         await loadJobStatusPanel();
-        await triggerJobProcessing();
+        triggerJobProcessing(); // not awaited: progress keeps refreshing while a batch runs
         // Live workspace updates while a job is active (Step 5):
         // refresh status badges/results and summary cards without a page refresh.
         if (typeof loadPages === 'function') loadPages();
@@ -673,19 +690,19 @@ function stopJobPolling() {
 
 async function pauseJob(jobId) {
     const fd = new FormData(); fd.append('action', 'pause'); fd.append('job_id', jobId);
-    const r = await fetch('/api/jobs', { method: 'POST', body: fd });
+    const r = await fetch('/api/jobs', { method: 'POST', headers: csrfHeaders(), body: fd });
     const d = await r.json();
     if (d.success) { showNotification('Job paused', 'info'); loadJobStatusPanel(); }
-    else showNotification(d.message || 'Could not pause', 'error');
+    else showNotification(d.error || d.message || 'Could not pause', 'error');
 }
 
 async function cancelJob(jobId) {
     if (!confirm('Cancel this audit job?')) return;
     const fd = new FormData(); fd.append('action', 'cancel'); fd.append('job_id', jobId);
-    const r = await fetch('/api/jobs', { method: 'POST', body: fd });
+    const r = await fetch('/api/jobs', { method: 'POST', headers: csrfHeaders(), body: fd });
     const d = await r.json();
     if (d.success) { showNotification('Job cancelled', 'info'); loadJobStatusPanel(); }
-    else showNotification(d.message || 'Could not cancel', 'error');
+    else showNotification(d.error || d.message || 'Could not cancel', 'error');
 }
 
 /**
@@ -695,14 +712,14 @@ async function resumeJob(jobId) {
     const fd = new FormData();
     fd.append('action', 'resume');
     fd.append('job_id', jobId);
-    const r = await fetch('/api/jobs', { method: 'POST', body: fd });
+    const r = await fetch('/api/jobs', { method: 'POST', headers: csrfHeaders(), body: fd });
     const d = await r.json();
     if (d.success) {
         showNotification('Job resumed', 'success');
         loadJobStatusPanel();
         startJobPolling();
     } else {
-        showNotification(d.message || 'Could not resume', 'error');
+        showNotification(d.error || d.message || 'Could not resume', 'error');
     }
 }
 
@@ -713,14 +730,14 @@ async function resumeAllJobs() {
     const fd = new FormData();
     fd.append('action', 'resume_all');
     fd.append('project_id', projectId);
-    const r = await fetch('/api/jobs', { method: 'POST', body: fd });
+    const r = await fetch('/api/jobs', { method: 'POST', headers: csrfHeaders(), body: fd });
     const d = await r.json();
     if (d.success) {
         showNotification(`${d.resumed_count} job(s) resumed`, 'success');
         loadJobStatusPanel();
         startJobPolling();
     } else {
-        showNotification(d.message || 'Could not resume', 'error');
+        showNotification(d.error || d.message || 'Could not resume', 'error');
     }
 }
 
@@ -756,7 +773,7 @@ async function retryFailedPages() {
         if (kw) fd.append('keyword', kw);
     }
 
-    const r = await fetch('/api/jobs', { method: 'POST', body: fd });
+    const r = await fetch('/api/jobs', { method: 'POST', headers: csrfHeaders(), body: fd });
     const d = await r.json();
 
     if (d.success) {
@@ -765,7 +782,7 @@ async function retryFailedPages() {
             loadJobStatusPanel();
             startJobPolling();
         } else {
-            showNotification(d.message || 'No pages need retrying', 'info');
+            showNotification(d.error || d.message || 'No pages need retrying', 'info');
         }
     } else {
         showNotification(d.error || 'Retry failed', 'error');

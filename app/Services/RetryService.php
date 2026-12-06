@@ -50,6 +50,9 @@ class RetryService
                   VALUES
                     (:page_id, :module_name, 0, :error_type, :last_error, NOW(), 'retry_pending')
                   ON DUPLICATE KEY UPDATE
+                    -- each repeat failure is a used retry; a resolved page starts over.
+                    -- (assignments run left to right, so status sees the new count)
+                    retry_count = IF(status = 'resolved', 0, LEAST(retry_count + 1, 255)),
                     error_type = VALUES(error_type),
                     last_error = VALUES(last_error),
                     last_attempt_at = NOW(),

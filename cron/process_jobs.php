@@ -60,7 +60,7 @@ $jobService = new JobService();
 if ($jobId === null) {
     echo "[{$timestamp}] No jobs to process\n";
 } else {
-    $job = $jobService->getById($jobId);
+    $job = $jobService->getByIdInternal($jobId);
     $status = $job['status'] ?? 'unknown';
     $processed = $job['processed_pages'] ?? 0;
     $total = $job['total_pages'] ?? 0;

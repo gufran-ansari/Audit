@@ -35,8 +35,8 @@ class PageService
             timeout: 60,
             connectTimeout: 10,
             maxRedirects: 5,
-            userAgent: 'AuditWithGufran/1.0 (SEO Audit Bot)',
-            maxContentLength: 5 * 1024 * 1024
+            userAgent: \App\Services\SettingsService::getUserAgent(),
+            maxContentLength: 50 * 1024 * 1024 // sitemaps may be up to 50MB (protocol limit)
         );
     }
 
@@ -58,6 +58,13 @@ class PageService
             return [
                 'success' => false,
                 'error' => 'Sitemap not found'
+            ];
+        }
+
+        if (($sitemap['sitemap_status'] ?? 'active') === 'disabled') {
+            return [
+                'success' => false,
+                'error' => 'This sitemap is disabled for imports'
             ];
         }
 
@@ -94,74 +101,97 @@ class PageService
         ];
     }
 
+    /** Safety limits for sitemap index recursion */
+    private const MAX_INDEX_DEPTH = 3;
+    private const MAX_NESTED_SITEMAPS = 1000;
+
     /**
-     * Import URLs from sitemap index
+     * Import URLs from a sitemap index, following nested indexes.
+     * Sitemaps already known are re-imported (importUrls() skips duplicates),
+     * so new URLs and previously failed nested sitemaps are picked up.
      */
     private function importFromSitemapIndex(int $sitemapIndexId, string $indexUrl, int $projectId): array
     {
+        $totals = ['imported' => 0, 'duplicates' => 0, 'invalid' => 0, 'nested' => 0, 'failed' => 0];
+        $visited = [$indexUrl => true];
+
         $extraction = $this->extractSitemapsFromIndex($indexUrl);
-
         if (!$extraction['success']) {
-            return [
-                'success' => false,
-                'error' => $extraction['error']
-            ];
+            return ['success' => false, 'error' => $extraction['error']];
         }
 
-        $totalImported = 0;
-        $totalDuplicates = 0;
-        $totalInvalid = 0;
-        $nestedSitemaps = 0;
+        $this->importNestedSitemaps($projectId, $extraction['sitemaps'], 1, $visited, $totals);
 
-        foreach ($extraction['sitemaps'] as $nestedSitemapUrl) {
-            // Check if nested sitemap already exists
-            if (!$this->sitemapRepository->findByUrl($projectId, $nestedSitemapUrl)) {
-                // Add nested sitemap
-                $nestedSitemapId = $this->sitemapRepository->create([
-                    'project_id' => $projectId,
-                    'sitemap_url' => $nestedSitemapUrl,
-                    'sitemap_type' => 'nested_sitemap',
-                    'status' => 'discovered',
-                    'discovered_from' => 'sitemap_index',
-                    'total_urls' => 0,
-                    'last_fetched_at' => date('Y-m-d H:i:s')
-                ]);
-
-                if ($nestedSitemapId) {
-                    $nestedSitemaps++;
-                    
-                    // Import URLs from nested sitemap
-                    $nestedExtraction = $this->extractUrlsFromSitemap($nestedSitemapUrl);
-                    
-                    if ($nestedExtraction['success']) {
-                        $result = $this->importUrls($projectId, $nestedSitemapId, $nestedExtraction['urls']);
-                        
-                        $totalImported += $result['imported'];
-                        $totalDuplicates += $result['duplicates'];
-                        $totalInvalid += $result['invalid'];
-                        
-                        // Update nested sitemap count
-                        $this->sitemapRepository->updateTotalUrls($nestedSitemapId, $result['imported']);
-                        $this->sitemapRepository->updateStatus($nestedSitemapId, 'validated');
-                    }
-                }
-            }
-        }
-
-        // Update sitemap index with total from nested sitemaps
         $this->sitemapRepository->update($sitemapIndexId, [
-            'total_urls' => $totalImported + $totalDuplicates,
+            'total_urls' => $totals['imported'] + $totals['duplicates'],
             'last_imported_at' => date('Y-m-d H:i:s')
         ]);
 
         return [
             'success' => true,
-            'imported' => $totalImported,
-            'duplicates' => $totalDuplicates,
-            'invalid' => $totalInvalid,
-            'nested_sitemaps' => $nestedSitemaps,
-            'total_processed' => $totalImported + $totalDuplicates + $totalInvalid
+            'imported' => $totals['imported'],
+            'duplicates' => $totals['duplicates'],
+            'invalid' => $totals['invalid'],
+            'nested_sitemaps' => $totals['nested'],
+            'failed_sitemaps' => $totals['failed'],
+            'total_processed' => $totals['imported'] + $totals['duplicates'] + $totals['invalid']
         ];
+    }
+
+    private function importNestedSitemaps(int $projectId, array $sitemapUrls, int $depth, array &$visited, array &$totals): void
+    {
+        foreach ($sitemapUrls as $nestedUrl) {
+            if (isset($visited[$nestedUrl]) || count($visited) > self::MAX_NESTED_SITEMAPS) {
+                continue;
+            }
+            $visited[$nestedUrl] = true;
+
+            $row = $this->sitemapRepository->findByUrl($projectId, $nestedUrl);
+            if ($row && ($row['sitemap_status'] ?? 'active') === 'disabled') {
+                continue; // user disabled imports from this sitemap
+            }
+            $nestedId = $row ? (int) $row['id'] : (int) $this->sitemapRepository->create([
+                'project_id' => $projectId,
+                'sitemap_url' => $nestedUrl,
+                'sitemap_type' => 'nested_sitemap',
+                'status' => 'discovered',
+                'discovered_from' => 'sitemap_index',
+                'total_urls' => 0,
+                'last_fetched_at' => date('Y-m-d H:i:s')
+            ]);
+            if (!$nestedId) {
+                continue;
+            }
+            $totals['nested']++;
+
+            $body = $this->fetchUrl($nestedUrl);
+            $parsed = $body === false ? ['type' => null, 'locs' => []] : \App\Helpers\SitemapXml::parse($body);
+
+            if ($parsed['type'] === 'sitemapindex') {
+                $this->sitemapRepository->updateStatus($nestedId, 'validated');
+                if ($depth < self::MAX_INDEX_DEPTH) {
+                    $this->importNestedSitemaps($projectId, $parsed['locs'], $depth + 1, $visited, $totals);
+                }
+                continue;
+            }
+
+            if ($parsed['type'] !== 'urlset') {
+                $totals['failed']++;
+                $this->sitemapRepository->updateStatus($nestedId, $body === false ? 'unreachable' : 'invalid');
+                continue;
+            }
+
+            $result = $this->importUrls($projectId, $nestedId, $parsed['locs']);
+            $totals['imported'] += $result['imported'];
+            $totals['duplicates'] += $result['duplicates'];
+            $totals['invalid'] += $result['invalid'];
+
+            $this->sitemapRepository->update($nestedId, [
+                'total_urls' => $result['imported'] + $result['duplicates'],
+                'last_imported_at' => date('Y-m-d H:i:s')
+            ]);
+            $this->sitemapRepository->updateStatus($nestedId, 'validated');
+        }
     }
 
     /**
@@ -170,30 +200,23 @@ class PageService
     private function extractUrlsFromSitemap(string $sitemapUrl): array
     {
         try {
-            // Fetch sitemap content
             $xmlContent = $this->fetchUrl($sitemapUrl);
-
             if ($xmlContent === false) {
-                return [
-                    'success' => false,
-                    'error' => 'Failed to fetch sitemap'
-                ];
+                return ['success' => false, 'error' => 'Failed to fetch sitemap'];
             }
 
-            // Use XMLReader for memory-efficient parsing
-            $urls = $this->parseXmlForUrls($xmlContent);
+            $parsed = \App\Helpers\SitemapXml::parse($xmlContent);
+            if ($parsed['type'] === null) {
+                return ['success' => false, 'error' => 'Not a valid sitemap (no <urlset> or <sitemapindex>)'];
+            }
+            if ($parsed['type'] === 'sitemapindex') {
+                return ['success' => false, 'error' => 'This is a sitemap index; re-validate the sitemap so it is imported as an index'];
+            }
 
-            return [
-                'success' => true,
-                'urls' => $urls
-            ];
-
-        } catch (\Exception $e) {
+            return ['success' => true, 'urls' => $parsed['locs']];
+        } catch (\Throwable $e) {
             logMessage("Failed to extract URLs from sitemap $sitemapUrl: " . $e->getMessage(), 'error');
-            return [
-                'success' => false,
-                'error' => 'Failed to parse sitemap: ' . $e->getMessage()
-            ];
+            return ['success' => false, 'error' => 'Failed to parse sitemap'];
         }
     }
 
@@ -204,89 +227,20 @@ class PageService
     {
         try {
             $xmlContent = $this->fetchUrl($indexUrl);
-
             if ($xmlContent === false) {
-                return [
-                    'success' => false,
-                    'error' => 'Failed to fetch sitemap index'
-                ];
+                return ['success' => false, 'error' => 'Failed to fetch sitemap index'];
             }
 
-            $sitemaps = $this->parseXmlForSitemaps($xmlContent);
+            $parsed = \App\Helpers\SitemapXml::parse($xmlContent);
+            if ($parsed['type'] !== 'sitemapindex') {
+                return ['success' => false, 'error' => 'Not a valid sitemap index'];
+            }
 
-            return [
-                'success' => true,
-                'sitemaps' => $sitemaps
-            ];
-
-        } catch (\Exception $e) {
+            return ['success' => true, 'sitemaps' => $parsed['locs']];
+        } catch (\Throwable $e) {
             logMessage("Failed to extract sitemaps from index $indexUrl: " . $e->getMessage(), 'error');
-            return [
-                'success' => false,
-                'error' => 'Failed to parse sitemap index'
-            ];
+            return ['success' => false, 'error' => 'Failed to parse sitemap index'];
         }
-    }
-
-    /**
-     * Parse XML for URLs (memory-efficient)
-     */
-    private function parseXmlForUrls(string $xmlContent): array
-    {
-        $urls = [];
-
-        // Use XMLReader for memory-efficient parsing
-        $reader = new \XMLReader();
-        $reader->XML($xmlContent);
-
-        while ($reader->read()) {
-            if ($reader->nodeType == \XMLReader::ELEMENT && $reader->name === 'url') {
-                // Read url element
-                $urlElement = $reader->expand();
-                
-                // Get loc element
-                $locNodes = $urlElement->getElementsByTagName('loc');
-                if ($locNodes->length > 0) {
-                    $url = trim($locNodes->item(0)->textContent);
-                    if (!empty($url)) {
-                        $urls[] = $url;
-                    }
-                }
-            }
-        }
-
-        $reader->close();
-
-        return $urls;
-    }
-
-    /**
-     * Parse XML for sitemap URLs (from sitemap index)
-     */
-    private function parseXmlForSitemaps(string $xmlContent): array
-    {
-        $sitemaps = [];
-
-        $reader = new \XMLReader();
-        $reader->XML($xmlContent);
-
-        while ($reader->read()) {
-            if ($reader->nodeType == \XMLReader::ELEMENT && $reader->name === 'sitemap') {
-                $sitemapElement = $reader->expand();
-                
-                $locNodes = $sitemapElement->getElementsByTagName('loc');
-                if ($locNodes->length > 0) {
-                    $url = trim($locNodes->item(0)->textContent);
-                    if (!empty($url)) {
-                        $sitemaps[] = $url;
-                    }
-                }
-            }
-        }
-
-        $reader->close();
-
-        return $sitemaps;
     }
 
     /**
@@ -456,6 +410,6 @@ class PageService
             return false;
         }
 
-        return $result['html'];
+        return \App\Helpers\SitemapXml::decode((string) $result['html']);
     }
 }

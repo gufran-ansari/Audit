@@ -167,23 +167,35 @@ function handleCreate(JobService $jobService): void
         $moduleParams['word'] = ['keywords' => $keywords];
     }
 
-    // Check if project already has running jobs
-    if ($jobService->isProjectBusy($projectId)) {
-        jsonResponse(['error' => 'Project already has running or queued jobs. Wait for them to finish.'], 422);
+    // Serialise check-then-create so a double click cannot queue two jobs
+    if (!$jobService->lockProject($projectId)) {
+        jsonResponse(['error' => 'Project is busy, please retry.'], 409);
         return;
     }
 
-    // Get user
-    $authService = new AuthService();
-    $user = $authService->user();
-    $userId = $user['id'] ?? null;
+    try {
+        // Check if project already has running jobs
+        if ($jobService->isProjectBusy($projectId)) {
+            jsonResponse(['error' => 'Project already has running or queued jobs. Wait for them to finish.'], 422);
+            return;
+        }
 
-    // Create the job
-    $job = $jobService->createJob($projectId, $moduleKeys, [
-        'module_params' => !empty($moduleParams) ? $moduleParams : null,
-        'user_id' => $userId,
-        'batch_size' => (int) (input('batch_size') ?: 25),
-    ]);
+        // Get user
+        $authService = new AuthService();
+        $user = $authService->user();
+        $userId = $user['id'] ?? null;
+
+        // Create the job
+        $batchSize = (int) (input('batch_size') ?: \App\Services\SettingsService::getBatchSize());
+        $job = $jobService->createJob($projectId, $moduleKeys, [
+            'module_params' => !empty($moduleParams) ? $moduleParams : null,
+            'user_id' => $userId,
+            'batch_size' => max(1, min(100, $batchSize)),
+            'max_retries' => \App\Services\SettingsService::getMaxRetries(),
+        ]);
+    } finally {
+        $jobService->unlockProject($projectId);
+    }
 
     $activityLog->log(
         'job_created',
@@ -207,6 +219,10 @@ function handleProcess(): void
     
     // Increase time limit for background processing
     set_time_limit(120);
+
+    // Release the session lock: processing can take ~55s and would otherwise
+    // block every other request from this browser (UI polling, navigation).
+    session_write_close();
 
     $processor = new JobProcessor();
     $processor->setMaxExecutionSeconds(55);
@@ -270,6 +286,7 @@ function handleRun(): void
     }
 
     set_time_limit(120);
+    session_write_close();
 
     $processor = new JobProcessor();
     $processor->setMaxExecutionSeconds(55);

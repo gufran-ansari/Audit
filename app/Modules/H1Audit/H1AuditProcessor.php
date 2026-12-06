@@ -87,7 +87,7 @@ class H1AuditProcessor
         libxml_use_internal_errors(true); // Suppress HTML parsing warnings
         
         $dom = new \DOMDocument();
-        $dom->loadHTML(mb_convert_encoding($html, 'HTML-ENTITIES', 'UTF-8'));
+        \App\Helpers\HtmlDom::load($dom, $html);
         
         libxml_clear_errors();
 

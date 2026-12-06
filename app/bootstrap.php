@@ -14,6 +14,9 @@ define('APP_BOOTSTRAPPED', true);
 // Start session with secure settings
 $config = require __DIR__ . '/../config/app.php';
 
+$isCli = PHP_SAPI === 'cli';
+
+if (!$isCli) {
 ini_set('session.cookie_httponly', 1);
 ini_set('session.use_only_cookies', 1);
 ini_set('session.cookie_samesite', 'Lax');
@@ -37,6 +40,10 @@ if (isset($_SESSION['login_time'])) {
         session_start();
     }
 }
+} else {
+    // CLI (cron/migrations): no cookies, no session files.
+    $_SESSION = [];
+}
 
 // Error reporting based on environment
 if ($config['debug']) {
@@ -53,7 +60,7 @@ if ($config['debug']) {
 date_default_timezone_set('UTC');
 
 // Generate/validate Request ID for correlation
-$requestId = $_SERVER['HTTP_X_REQUEST_ID'] ?? null;
+$requestId = $isCli ? ($_SERVER['REQUEST_ID'] ?? null) : ($_SERVER['HTTP_X_REQUEST_ID'] ?? null);
 if ($requestId) {
     // Validate externally supplied ID - alphanumeric + hyphens only, max 64 chars
     if (!preg_match('/^[a-zA-Z0-9\-]{1,64}$/', $requestId)) {
@@ -147,12 +154,18 @@ set_exception_handler(function($exception) {
     exit;
 });
 
-// Initialize CSRF token
 use App\Middleware\CsrfMiddleware;
+use App\Services\SecurityService;
+
+// Web-only from here: CSRF token, security headers, session hardening
+if ($isCli) {
+    return;
+}
+
+// Initialize CSRF token
 CsrfMiddleware::generateToken();
 
 // Apply security headers and session hardening
-use App\Services\SecurityService;
 SecurityService::applyHeaders();
 
 // Validate session fingerprint (detect hijacking)

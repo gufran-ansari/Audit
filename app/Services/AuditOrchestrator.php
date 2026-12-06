@@ -95,7 +95,7 @@ class AuditOrchestrator
         }
 
         // Load active pages for the project
-        $pages = $this->pageRepository->getByProject($projectId, 1, 100000);
+        $pages = $this->pageRepository->getByProject($projectId, 1, 100000, ['url_status' => 'active']);
 
         if (empty($pages)) {
             return [
@@ -241,6 +241,12 @@ class AuditOrchestrator
                 foreach ($moduleKeys as $key) {
                     $result = $this->runModuleOnHtml($key, $html, $page);
 
+                    // A result that cannot be saved is an error, not a pass
+                    if (!$this->storeResult($key, $pageId, $result, $runId)) {
+                        $result = ['status' => 'ERROR', 'error' => 'Could not save result'];
+                        $this->storeResult($key, $pageId, $this->buildFetchErrorResult($key, $result['error']), $runId);
+                    }
+
                     // Track per-module status
                     $status = $result['status'] ?? 'ERROR';
                     if (isset($moduleSummary[$key][$status])) {
@@ -257,8 +263,6 @@ class AuditOrchestrator
                             'message' => $result['error'] ?? 'Module execution error'
                         ];
                     }
-
-                    $this->storeResult($key, $pageId, $result, $runId);
                 }
 
                 // Update page status based on overall outcome
@@ -368,12 +372,12 @@ class AuditOrchestrator
      * Store a module result via the module's repository.
      * Records history if the AuditHistoryService is available.
      */
-    private function storeResult(string $key, int $pageId, array $result, ?int $runId): void
+    private function storeResult(string $key, int $pageId, array $result, ?int $runId): bool
     {
         try {
             $repository = $this->getRepository($key);
             if (!$repository || !method_exists($repository, 'saveResult')) {
-                return;
+                return false;
             }
 
             // Capture previous result for history tracking (best-effort)
@@ -397,9 +401,12 @@ class AuditOrchestrator
                 $module = ModuleRegistry::getByKey($key);
                 $moduleName = $module['module_name'] ?? $key;
 
+                // Compare like with like: read back what the repository stored
+                // (each module maps a different field into result_value).
+                $savedRow = method_exists($repository, 'getResultByPage') ? $repository->getResultByPage($pageId) : null;
                 $newForHistory = [
                     'status' => $result['status'] ?? 'ERROR',
-                    'value' => $result['result_value'] ?? ($result['summary'] ?? null),
+                    'value' => $savedRow['result_value'] ?? null,
                     'data' => $result
                 ];
 
@@ -411,8 +418,10 @@ class AuditOrchestrator
                 }
             }
 
+            return true;
         } catch (\Throwable $e) {
             logMessage("AuditOrchestrator: failed to store result for '{$key}' - " . $e->getMessage(), 'error');
+            return false;
         }
     }
 

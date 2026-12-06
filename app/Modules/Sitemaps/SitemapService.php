@@ -37,8 +37,8 @@ class SitemapService
             timeout: 30,
             connectTimeout: 10,
             maxRedirects: 5,
-            userAgent: 'AuditWithGufran/1.0 (SEO Audit Bot)',
-            maxContentLength: 5 * 1024 * 1024
+            userAgent: \App\Services\SettingsService::getUserAgent(),
+            maxContentLength: 50 * 1024 * 1024 // sitemaps may be up to 50MB (protocol limit)
         );
     }
 
@@ -290,6 +290,11 @@ class SitemapService
     private function urlExists(string $url): bool
     {
         $result = $this->fetcher->fetch($url, true); // headOnly = true
+        if ($result['success'] && $result['http_code'] >= 200 && $result['http_code'] < 400) {
+            return true;
+        }
+        // Many servers reject HEAD (405/403/501); confirm with a normal GET.
+        $result = $this->fetcher->fetch($url);
         return $result['success'] && $result['http_code'] >= 200 && $result['http_code'] < 400;
     }
 
@@ -304,7 +309,7 @@ class SitemapService
             return false;
         }
 
-        return $result['html'];
+        return \App\Helpers\SitemapXml::decode((string) $result['html']);
     }
 
 /**
@@ -326,7 +331,11 @@ class SitemapService
         if (!$this->authorizationService->canAccessProject($projectId)) {
             return [];
         }
-        return $this->repository->getByStatus($projectId, 'active');
+        // 'active' lives in sitemap_status (status holds discovered/validated/...)
+        return array_values(array_filter(
+            $this->repository->getByProject($projectId),
+            fn($s) => ($s['sitemap_status'] ?? 'active') === 'active'
+        ));
     }
  
     /**
