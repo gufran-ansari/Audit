@@ -70,6 +70,11 @@ $nav = function (string $key, string $href, string $icon, string $label) use ($a
             </div>
             <div class="flex items-center gap-1 flex-shrink-0">
                 <?= $pageActions ?? '' ?>
+                <!-- Shown while an audit runs in the background (assets/js/activity.js) -->
+                <a id="bgJobIndicator" href="#" class="top-btn hidden items-center gap-2" data-tip="" aria-live="polite">
+                    <span class="bg-ring" aria-hidden="true"></span>
+                    <span class="text-xs font-semibold tabular-nums" id="bgJobPct"></span>
+                </a>
                 <button data-search-trigger class="top-btn hidden sm:inline-flex items-center gap-2" title="Search (Ctrl+K)">
                     <i class="bi bi-search"></i><span class="kbd">Ctrl K</span>
                 </button>

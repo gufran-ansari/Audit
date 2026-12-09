@@ -117,6 +117,10 @@ class AuditEngineController
             $params['word'] = ['keywords' => $keywords];
         }
 
+        if (in_array('staging', $moduleKeys, true)) {
+            $params['staging'] = ['hosts' => \App\Modules\StagingAudit\StagingAuditProcessor::parseHosts(input('staging_urls', ''))];
+        }
+
         return $params;
     }
 
@@ -150,6 +154,10 @@ class AuditEngineController
         // Validate word keywords if word module is selected
         if (in_array('word', $moduleKeys, true) && empty($moduleParams['word']['keywords'])) {
             jsonResponse(['error' => 'Keywords are required for the Word Occurrence audit'], 400);
+            return;
+        }
+        if (in_array('staging', $moduleKeys, true) && empty($moduleParams['staging']['hosts'])) {
+            jsonResponse(['error' => 'Enter your staging URL to run the Staging check'], 400);
             return;
         }
 
@@ -224,6 +232,10 @@ class AuditEngineController
 
         if (in_array('word', $moduleKeys, true) && empty($moduleParams['word']['keywords'])) {
             jsonResponse(['error' => 'Keywords are required for the Word Occurrence audit'], 400);
+            return;
+        }
+        if (in_array('staging', $moduleKeys, true) && empty($moduleParams['staging']['hosts'])) {
+            jsonResponse(['error' => 'Enter your staging URL to run the Staging check'], 400);
             return;
         }
 

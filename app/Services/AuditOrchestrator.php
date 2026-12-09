@@ -326,6 +326,8 @@ class AuditOrchestrator
                     return AuditResultHelper::error($key, 'No keywords provided for word occurrence audit');
                 }
                 $raw = $processor->processHtml($html, $keywords);
+            } elseif ($key === 'staging') {
+                $raw = $processor->processHtml($html, $this->moduleParams['staging']['hosts'] ?? []);
             } else {
                 $raw = $processor->processHtml($html);
             }

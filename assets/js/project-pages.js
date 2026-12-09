@@ -193,25 +193,25 @@ function renderPages(pages, pagination) {
                 </div>
             </td>
             <td class="px-3 py-3">
-                ${getAuditResultBadge(page.h1_status, page.h1_data)}
+                ${getAuditResultBadge(page.h1_status, page.h1_data, 'h1')}
             </td>
             <td class="px-3 py-3">
-                ${getAuditResultBadge(page.meta_status, page.meta_data)}
+                ${getAuditResultBadge(page.meta_status, page.meta_data, 'meta')}
             </td>
             <td class="px-3 py-3">
-                ${getAuditResultBadge(page.noindex_status, page.noindex_data)}
+                ${getAuditResultBadge(page.noindex_status, page.noindex_data, 'noindex')}
             </td>
             <td class="px-3 py-3">
-                ${getAuditResultBadge(page.faq_status, page.faq_data)}
+                ${getAuditResultBadge(page.faq_status, page.faq_data, 'faq')}
             </td>
             <td class="px-3 py-3">
-                ${getAuditResultBadge(page.lorem_status, page.lorem_data)}
+                ${getAuditResultBadge(page.lorem_status, page.lorem_data, 'lorem')}
             </td>
             <td class="px-3 py-3">
-                ${getAuditResultBadge(page.staging_status, page.staging_data)}
+                ${getAuditResultBadge(page.staging_status, page.staging_data, 'staging')}
             </td>
             <td class="px-3 py-3">
-                ${getAuditResultBadge(page.word_status, page.word_data)}
+                ${getAuditResultBadge(page.word_status, page.word_data, 'word')}
             </td>
             <td class="px-6 py-4">
                 <button onclick="viewPageDetails(${page.id})" class="text-gray-400 hover:text-indigo-600 transition-colors" title="View details">
@@ -614,14 +614,14 @@ function renderPageExtraDetails(detail) {
 /**
  * Build a section of module results for the detail drawer
  */
-function buildModuleResultSection(label, icon, status, dataJson) {
-    const badge = getAuditResultBadge(status, dataJson);
+function buildModuleResultSection(label, icon, status, dataJson, key) {
+    const badge = getAuditResultBadge(status, dataJson, key);
     let detailHtml = '<p class="text-xs text-gray-500">Not run yet</p>';
 
     if (dataJson) {
         try {
             const data = typeof dataJson === 'string' ? JSON.parse(dataJson) : dataJson;
-            detailHtml = renderModuleDetail(label, data);
+            detailHtml = renderModuleDetail(label, data, key, status);
         } catch (e) {
             detailHtml = '<p class="text-xs text-red-500">Unable to parse result data</p>';
         }
@@ -643,7 +643,27 @@ function buildModuleResultSection(label, icon, status, dataJson) {
 /**
  * Render module-specific detail content
  */
-function renderModuleDetail(label, data) {
+function renderModuleDetail(label, data, key, status) {
+    const info = explainResult(key, status, data);
+    const reason = `<p class="text-xs text-gray-700">${escapeHtml(info.summary)}</p>`;
+
+    if (key === 'meta' && !data.error) {
+        const row = (label, value, extra) => `<div class="mt-2"><p class="eyebrow">${label}</p>` +
+            (value ? `<p class="text-xs text-gray-800 mt-0.5 break-words">${escapeHtml(value)}${extra || ''}</p>`
+                   : '<p class="text-xs text-red-700 mt-0.5">Not available</p>') + '</div>';
+        let html = reason;
+        html += row('Title', data.title, data.title ? ` <span class="text-gray-500">(${Number(data.title_length || 0)} characters)</span>` : '');
+        html += row('Description', data.meta_description, data.meta_description ? ` <span class="text-gray-500">(${Number(data.description_length || 0)} characters)</span>` : '');
+        html += row('Share image', data.og_image, '');
+        if (data.og_image && /^https?:\/\//i.test(data.og_image)) {
+            html += `<img src="${escapeHtml(data.og_image)}" alt="Share image" loading="lazy" referrerpolicy="no-referrer" class="mt-2 max-h-32 rounded border border-gray-200" onerror="this.remove()">`;
+        }
+        return html;
+    }
+    if (key === 'faq' && !data.error) {
+        return reason + (info.lines.length ? '<ul class="mt-2 space-y-1">' + info.lines.map(l => `<li class="text-xs text-gray-600">${escapeHtml(l)}</li>`).join('') + '</ul>' : '');
+    }
+
     if (data.error) {
         return `<p class="text-xs text-red-600"><strong>Error:</strong> ${escapeHtml(data.error)}</p>`;
     }
@@ -784,13 +804,13 @@ function renderPageDetailDrawer(page) {
     }
 
     const modulesHtml = [
-        buildModuleResultSection('H1 Audit', 'bi-tag', page.h1_status, page.h1_data),
-        buildModuleResultSection('Meta audit', 'bi-card-text', page.meta_status, page.meta_data),
-        buildModuleResultSection('Noindex audit', 'bi-eye-slash', page.noindex_status, page.noindex_data),
-        buildModuleResultSection('FAQ Schema Audit', 'bi-question-circle', page.faq_status, page.faq_data),
-        buildModuleResultSection('Lorem ipsum audit', 'bi-file-text', page.lorem_status, page.lorem_data),
-        buildModuleResultSection('Staging URL audit', 'bi-hdd-network', page.staging_status, page.staging_data),
-        buildModuleResultSection('Word occurrence audit', 'bi-search', page.word_status, page.word_data)
+        buildModuleResultSection('H1 heading', 'bi-tag', page.h1_status, page.h1_data, 'h1'),
+        buildModuleResultSection('Meta tags', 'bi-card-text', page.meta_status, page.meta_data, 'meta'),
+        buildModuleResultSection('Indexing', 'bi-eye-slash', page.noindex_status, page.noindex_data, 'noindex'),
+        buildModuleResultSection('FAQ schema', 'bi-question-circle', page.faq_status, page.faq_data, 'faq'),
+        buildModuleResultSection('Placeholder text', 'bi-file-text', page.lorem_status, page.lorem_data, 'lorem'),
+        buildModuleResultSection('Staging links', 'bi-hdd-network', page.staging_status, page.staging_data, 'staging'),
+        buildModuleResultSection('Keywords', 'bi-search', page.word_status, page.word_data, 'word')
     ].join('');
 
     drawer.innerHTML = `
@@ -852,44 +872,96 @@ function closePageDetailDrawer() {
  * Utility functions
  */
 
-function getAuditResultBadge(status, dataJson) {
-    if (!status) {
-        return '<span class="status-badge badge-secondary text-xs"><i class="bi bi-dash mr-1"></i>Not run</span>';
+const META_LIMITS = { titleMin: 30, titleMax: 60, descMin: 120, descMax: 160 };
+
+function parseResult(dataJson) {
+    if (!dataJson) return null;
+    try { return typeof dataJson === 'string' ? JSON.parse(dataJson) : dataJson; } catch (e) { return null; }
+}
+
+function q(text, max) {
+    text = String(text || '');
+    max = max || 60;
+    return '"' + (text.length > max ? text.slice(0, max - 1) + '…' : text) + '"';
+}
+
+/**
+ * One-line reason for a result, plus optional detail lines.
+ * Used by the badge tooltip and the page detail drawer.
+ */
+function explainResult(key, status, d) {
+    if (!status) return { summary: 'This check has not run on this page yet.', lines: [] };
+    if (status === 'ERROR' || (d && d.error)) {
+        return { summary: "Couldn't check: " + ((d && d.error) || 'the page could not be read') + '.', lines: [] };
     }
-    
+    d = d || {};
+    const n = v => Number(v || 0);
+    switch (key) {
+        case 'h1': {
+            if (n(d.h1_count) === 0) return { summary: 'No H1 heading on the page.', lines: [] };
+            if (n(d.h1_count) > 1) return { summary: n(d.h1_count) + ' H1 headings; a page should have one. First: ' + q(d.h1_text) + '.', lines: (d.h1_tags || []).slice(0, 5).map(t => 'H1: ' + q(t, 80)) };
+            return { summary: 'One H1: ' + q(d.h1_text) + '.', lines: [] };
+        }
+        case 'meta': {
+            const L = META_LIMITS;
+            const part = (label, text, len, st, min, max) => {
+                if (!text) return label + ': not available';
+                if (st === 'too_short') return label + ': too short (' + n(len) + ' characters, aim for ' + min + '–' + max + ')';
+                if (st === 'too_long') return label + ': too long (' + n(len) + ' characters, aim for ' + min + '–' + max + ')';
+                return label + ': OK (' + n(len) + ' characters)';
+            };
+            const t = part('Title', d.title, d.title_length, d.title_status, L.titleMin, L.titleMax);
+            const ds = part('Description', d.meta_description, d.description_length, d.description_status, L.descMin, L.descMax);
+            const im = 'Share image: ' + (d.og_image ? 'found' : 'not available');
+            const problems = [t, ds, im].filter(x => !/: OK|: found/.test(x));
+            return {
+                summary: problems.length ? problems.join(' · ') + '.' : 'Title, description and share image are all in place.',
+                lines: [t, ds, im]
+            };
+        }
+        case 'noindex': {
+            const robots = d.robots_content ? ' (robots: ' + d.robots_content + ')' : '';
+            if (d.has_noindex) return { summary: 'Search engines are told not to index this page' + robots + '.', lines: [] };
+            if (d.has_nofollow) return { summary: 'Indexable, but links are set to nofollow' + robots + '.', lines: [] };
+            return { summary: 'Indexable: no noindex instruction found.', lines: [] };
+        }
+        case 'faq': {
+            if (d.has_faq_schema) return { summary: 'FAQ schema found with ' + n(d.question_count) + ' question' + (n(d.question_count) === 1 ? '' : 's') + '.', lines: (d.schema_snippets || []).map(x => 'Q: ' + q(x, 80)) };
+            if (d.has_faq_content) return { summary: 'FAQ content on the page but no FAQ schema, so search engines can\'t show it as an FAQ.', lines: [] };
+            return { summary: 'No FAQ on this page, so no FAQ schema is needed.', lines: [] };
+        }
+        case 'lorem': {
+            if (n(d.total_occurrences) > 0) return { summary: 'Placeholder text found ' + n(d.total_occurrences) + '×: ' + (d.keywords_found || []).join(', ') + '.', lines: (d.snippets || []).slice(0, 3).map(x => q(x.snippet || x, 90)) };
+            return { summary: 'No placeholder text (lorem ipsum) found.', lines: [] };
+        }
+        case 'staging': {
+            const hosts = (d.staging_hosts || []).join(', ') || 'the staging site';
+            if (n(d.total_occurrences) > 0) return { summary: n(d.total_occurrences) + ' reference' + (n(d.total_occurrences) === 1 ? '' : 's') + ' to ' + hosts + ' on this page.', lines: (d.staging_urls || []).slice(0, 5) };
+            return { summary: 'No links to ' + hosts + '.', lines: [] };
+        }
+        case 'word': {
+            const kws = (d.keyword_results || []);
+            const lines = kws.map(k => q(k.keyword, 40) + ': ' + (k.found ? n(k.occurrences) + '×' : 'not found'));
+            if (status === 'PASS') return { summary: 'Keywords found ' + n(d.total_occurrences) + '× in total.', lines };
+            return { summary: 'None of the keywords were found: ' + (d.keywords || []).join(', ') + '.', lines };
+        }
+    }
+    return { summary: status, lines: [] };
+}
+
+function getAuditResultBadge(status, dataJson, key) {
     const badges = {
         'PASS': '<span class="status-badge badge-success text-xs"><i class="bi bi-check-circle mr-1"></i>Pass</span>',
         'WARNING': '<span class="status-badge badge-warning text-xs"><i class="bi bi-exclamation-triangle mr-1"></i>Warning</span>',
         'FAIL': '<span class="status-badge badge-danger text-xs"><i class="bi bi-x-circle mr-1"></i>Fail</span>',
         'ERROR': '<span class="status-badge badge-danger text-xs"><i class="bi bi-exclamation-octagon mr-1"></i>Error</span>'
     };
-    
-    let title = status;
-    if (dataJson) {
-        try {
-            const data = typeof dataJson === 'string' ? JSON.parse(dataJson) : dataJson;
-            if (data.error) {
-                title = `Error: ${data.error}`;
-            } else if (data.h1_text) {
-                title = `H1: ${data.h1_text}`;
-            } else if (data.title) {
-                title = `Title: ${data.title} (${data.title_length} chars)`;
-            } else if (data.keywords_found && data.keywords_found.length > 0) {
-                title = `Placeholder content: ${data.keywords_found.join(', ')} (${data.total_occurrences} occurrence(s))`;
-            } else if (data.staging_urls && data.staging_urls.length > 0) {
-                title = `Staging references: ${data.total_occurrences} found`;
-            } else if (data.keyword_results && data.keyword_results.length > 0) {
-                const kw = data.keywords ? data.keywords.join(', ') : '';
-                title = `'${kw}': ${data.total_occurrences} occurrence(s)`;
-            } else if (typeof data.total_occurrences !== 'undefined' && data.total_occurrences === 0) {
-                title = status === 'PASS' ? 'No issues found' : status;
-            }
-        } catch (e) {
-            console.error('Error parsing audit data:', e);
-        }
-    }
-    
-    return `<span title="${escapeHtml(title)}">${badges[status] || badges.ERROR}</span>`;
+    const info = explainResult(key, status, parseResult(dataJson));
+    // Meta lists title, description and image on their own lines; others give one line
+    const tip = key === 'meta' && status && status !== 'ERROR' && info.lines.length ? info.lines.join('\n') : info.summary;
+    const badge = status ? (badges[status] || badges.ERROR)
+        : '<span class="status-badge badge-secondary text-xs"><i class="bi bi-dash mr-1"></i>Not run</span>';
+    return `<span tabindex="0" data-tip="${escapeHtml(tip)}" aria-label="${escapeHtml(tip)}">${badge}</span>`;
 }
 
 function getUrlStatusBadge(status) {

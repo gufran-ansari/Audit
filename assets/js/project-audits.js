@@ -23,6 +23,27 @@ function initializeAuditControls() {
     }
     
     // Toggle Word Occurrence keyword input visibility
+    // Staging check needs the site's staging address; remembered per project
+    const stagingCheckbox = document.getElementById('stagingAuditCheckbox');
+    const stagingArea = document.getElementById('stagingInputArea');
+    const stagingInput = document.getElementById('stagingUrlInput');
+    const stagingKey = 'staging_urls_' + (typeof projectId !== 'undefined' ? projectId : '');
+    if (stagingCheckbox && stagingArea && stagingInput) {
+        const saved = localStorage.getItem(stagingKey) || '';
+        if (saved) {
+            stagingInput.value = saved;
+            stagingCheckbox.checked = true;
+            stagingArea.classList.remove('hidden');
+        }
+        stagingCheckbox.addEventListener('change', function () {
+            stagingArea.classList.toggle('hidden', !this.checked);
+            if (this.checked) stagingInput.focus();
+        });
+        stagingInput.addEventListener('change', function () {
+            localStorage.setItem(stagingKey, this.value.trim());
+        });
+    }
+
     const wordCheckbox = document.getElementById('wordAuditCheckbox');
     const wordInputArea = document.getElementById('wordOccurrenceInputArea');
     
@@ -92,92 +113,78 @@ function escapeHtmlAttr(text) {
 /**
  * Run selected audits for the entire project
  */
+/**
+ * Inline message under the audit controls (replaces alert/confirm popups).
+ */
+function showAuditMessage(text, tone) {
+    const el = document.getElementById('auditFormMessage');
+    if (!el) return;
+    if (!text) { el.classList.add('hidden'); return; }
+    el.textContent = text;
+    el.className = 'mt-3 text-sm ' + (tone === 'ok' ? 'text-green-700' : 'text-red-700');
+    el.setAttribute('role', tone === 'ok' ? 'status' : 'alert');
+}
+
+/**
+ * Read the selected checks and their inputs. Returns null (and shows why)
+ * when something required is missing.
+ */
+function collectAuditSelection() {
+    const checked = id => document.getElementById(id)?.checked;
+    const moduleKeys = [];
+    if (checked('h1AuditCheckbox')) moduleKeys.push('h1');
+    if (checked('metaAuditCheckbox')) moduleKeys.push('meta');
+    if (checked('noindexAuditCheckbox')) moduleKeys.push('noindex');
+    if (checked('faqAuditCheckbox')) moduleKeys.push('faq');
+    if (checked('loremAuditCheckbox')) moduleKeys.push('lorem');
+    if (checked('stagingAuditCheckbox')) moduleKeys.push('staging');
+    if (checked('wordAuditCheckbox')) moduleKeys.push('word');
+
+    if (!moduleKeys.length) {
+        showAuditMessage('Tick at least one check to run.');
+        return null;
+    }
+    const keyword = (document.getElementById('wordKeywordInput')?.value || '').trim();
+    if (moduleKeys.includes('word') && !keyword) {
+        showAuditMessage('Enter at least one keyword for the Keywords check.');
+        document.getElementById('wordKeywordInput')?.focus();
+        return null;
+    }
+    const stagingUrls = (document.getElementById('stagingUrlInput')?.value || '').trim();
+    if (moduleKeys.includes('staging') && !stagingUrls) {
+        showAuditMessage('Enter your staging site address for the Staging check.');
+        document.getElementById('stagingUrlInput')?.focus();
+        return null;
+    }
+    if (stagingUrls) localStorage.setItem('staging_urls_' + projectId, stagingUrls);
+    showAuditMessage('');
+    return { moduleKeys, keyword, stagingUrls };
+}
+
 async function runSelectedAudits() {
-    if (isAuditRunning) {
-        alert('An audit is already running. Please wait for it to complete.');
-        return;
-    }
-    
-    const h1Checked = document.getElementById('h1AuditCheckbox')?.checked;
-    const metaChecked = document.getElementById('metaAuditCheckbox')?.checked;
-    const noindexChecked = document.getElementById('noindexAuditCheckbox')?.checked;
-    const faqChecked = document.getElementById('faqAuditCheckbox')?.checked;
-    const loremChecked = document.getElementById('loremAuditCheckbox')?.checked;
-    const stagingChecked = document.getElementById('stagingAuditCheckbox')?.checked;
-    const wordChecked = document.getElementById('wordAuditCheckbox')?.checked;
-    
-    if (!h1Checked && !metaChecked && !noindexChecked && !faqChecked && !loremChecked && !stagingChecked && !wordChecked) {
-        alert('Please select at least one audit module to run.');
-        return;
-    }
-    
-    // Word Occurrence requires a keyword
-    let wordKeyword = '';
-    if (wordChecked) {
-        wordKeyword = (document.getElementById('wordKeywordInput')?.value || '').trim();
-        if (wordKeyword === '') {
-            alert('Please enter at least one keyword for the Word Occurrence audit.');
-            document.getElementById('wordKeywordInput')?.focus();
-            return;
-        }
-    }
-    
-    const selectedModules = [];
-    if (h1Checked) selectedModules.push('H1 Audit');
-    if (metaChecked) selectedModules.push('Meta audit');
-    if (noindexChecked) selectedModules.push('Noindex audit');
-    if (faqChecked) selectedModules.push('FAQ Schema Audit');
-    if (loremChecked) selectedModules.push('Lorem ipsum audit');
-    if (stagingChecked) selectedModules.push('Staging URL audit');
-    if (wordChecked) selectedModules.push('Word occurrence audit');
-    
-    const confirmMsg = `Run ${selectedModules.join(', ')} for all URLs in this project?\n\nThis may take several minutes depending on the number of URLs.`;
-    
-    if (!confirm(confirmMsg)) {
-        return;
-    }
-    
+    if (isAuditRunning) return;
+    const sel = collectAuditSelection();
+    if (!sel) return;
+
     isAuditRunning = true;
-    
-    // Disable button
     const runBtn = document.getElementById('runAuditsBtn');
     const originalHtml = runBtn.innerHTML;
     runBtn.disabled = true;
-    runBtn.innerHTML = '<i class="bi bi-hourglass-split mr-2 animate-spin"></i>Running Audits...';
-    
+    runBtn.innerHTML = '<i class="bi bi-arrow-repeat animate-spin"></i>Starting…';
+
     try {
-        // Collect module keys for the orchestrator
-        const moduleKeys = [];
-        if (h1Checked) moduleKeys.push('h1');
-        if (metaChecked) moduleKeys.push('meta');
-        if (noindexChecked) moduleKeys.push('noindex');
-        if (faqChecked) moduleKeys.push('faq');
-        if (loremChecked) moduleKeys.push('lorem');
-        if (stagingChecked) moduleKeys.push('staging');
-        if (wordChecked) moduleKeys.push('word');
-
-        // Create a background job (returns immediately) via the existing job system.
-        // Backend: routes/jobs.php?action=create -> JobService -> queued audit_job.
-        const job = await submitBackgroundJob(moduleKeys, wordKeyword);
-
-        showNotification(`Audit queued: ${selectedModules.join(', ')} for all URLs. Processing in the background...`, 'info');
-
-        // Refresh word search history if word module was run
-        if (wordChecked && typeof loadWordSearchHistory === 'function') {
+        await submitBackgroundJob(sel.moduleKeys, sel.keyword, sel.stagingUrls);
+        if (sel.moduleKeys.includes('word') && typeof loadWordSearchHistory === 'function') {
             loadWordSearchHistory();
         }
-
-        // Kick off background processing and live progress polling (no page refresh).
-        // loadJobStatusPanel + startJobPolling drive live progress and workspace updates.
+        // Progress shows live in the sticky bar and the jobs table
         loadJobStatusPanel();
         triggerJobProcessing();
         startJobPolling();
-
+        if (window.AuditActivity) window.AuditActivity.refresh();
     } catch (error) {
-        console.error('Audit error:', error);
-        showNotification('Could not start audit: ' + error.message, 'error');
+        showAuditMessage("Couldn't start the audit: " + error.message);
     } finally {
-        // Background job created — release the button immediately.
         isAuditRunning = false;
         runBtn.disabled = false;
         runBtn.innerHTML = originalHtml;
@@ -185,86 +192,45 @@ async function runSelectedAudits() {
 }
 
 /**
- * Run selected audits for only the checked pages.
- * Reuses module selection + the existing run_pages engine action.
+ * Audit only the ticked pages (runs now, no job queue).
  */
 async function runSelectedPages() {
-    if (isAuditRunning) {
-        alert('An audit is already running. Please wait for it to complete.');
-        return;
-    }
-
+    if (isAuditRunning) return;
     const pageIds = (typeof getSelectedPageIds === 'function') ? getSelectedPageIds() : [];
     if (pageIds.length === 0) {
-        alert('Select one or more pages using the checkboxes first.');
+        showAuditMessage('Tick one or more pages in the table first.');
         return;
     }
-
-    // Reuse the same module selection as the main run button
-    const moduleKeys = [];
-    if (document.getElementById('h1AuditCheckbox')?.checked) moduleKeys.push('h1');
-    if (document.getElementById('metaAuditCheckbox')?.checked) moduleKeys.push('meta');
-    if (document.getElementById('noindexAuditCheckbox')?.checked) moduleKeys.push('noindex');
-    if (document.getElementById('faqAuditCheckbox')?.checked) moduleKeys.push('faq');
-    if (document.getElementById('loremAuditCheckbox')?.checked) moduleKeys.push('lorem');
-    if (document.getElementById('stagingAuditCheckbox')?.checked) moduleKeys.push('staging');
-    const wordChecked = document.getElementById('wordAuditCheckbox')?.checked;
-    if (wordChecked) moduleKeys.push('word');
-
-    if (moduleKeys.length === 0) {
-        alert('Please select at least one audit module to run.');
-        return;
-    }
-
-    let wordKeyword = '';
-    if (wordChecked) {
-        wordKeyword = (document.getElementById('wordKeywordInput')?.value || '').trim();
-        if (wordKeyword === '') {
-            alert('Please enter at least one keyword for the Word Occurrence audit.');
-            document.getElementById('wordKeywordInput')?.focus();
-            return;
-        }
-    }
-
-    if (!confirm(`Run selected modules for ${pageIds.length} selected page(s)?`)) {
-        return;
-    }
+    const sel = collectAuditSelection();
+    if (!sel) return;
 
     isAuditRunning = true;
     const btn = document.getElementById('runSelectedPagesBtn');
     const originalHtml = btn ? btn.innerHTML : '';
     if (btn) {
         btn.disabled = true;
-        btn.innerHTML = '<i class="bi bi-hourglass-split mr-2 animate-spin"></i>Running...';
+        btn.innerHTML = '<i class="bi bi-arrow-repeat animate-spin"></i>Auditing ' + pageIds.length + ' page' + (pageIds.length === 1 ? '' : 's') + '…';
     }
 
     try {
-        // Reuse the existing orchestrator run_pages action (synchronous for a bounded selection).
         const formData = new FormData();
         formData.append('action', 'run_pages');
         formData.append('project_id', projectId);
         formData.append('page_ids', pageIds.join(','));
-        formData.append('modules', moduleKeys.join(','));
-        if (wordChecked && wordKeyword) {
-            formData.append('keyword', wordKeyword);
-        }
+        formData.append('modules', sel.moduleKeys.join(','));
+        if (sel.keyword) formData.append('keyword', sel.keyword);
+        if (sel.stagingUrls) formData.append('staging_urls', sel.stagingUrls);
 
         const response = await fetch('/api/audit_engine', { method: 'POST', headers: csrfHeaders(), body: formData });
         const data = await response.json();
+        if (!data.success) throw new Error(data.error || 'Audit failed');
 
-        if (!data.success) {
-            throw new Error(data.error || 'Audit failed');
-        }
-
-        showNotification(`Audit completed: ${data.success_pages} ok, ${data.failed_pages} failed of ${data.total_pages} page(s)`, 'success');
-
-        // Refresh workspace to reflect new results
+        showAuditMessage(`Audited ${data.total_pages} page${data.total_pages === 1 ? '' : 's'}: ${data.success_pages} without errors, ${data.failed_pages} with errors.`, 'ok');
         if (typeof loadPages === 'function') loadPages();
         if (typeof loadPageStats === 'function') loadPageStats();
         if (typeof loadAuditSummary === 'function') loadAuditSummary();
     } catch (error) {
-        console.error('Selected pages audit error:', error);
-        showNotification('Could not run selected pages: ' + error.message, 'error');
+        showAuditMessage("Couldn't audit the ticked pages: " + error.message);
     } finally {
         isAuditRunning = false;
         if (btn) {
@@ -535,13 +501,16 @@ let jobPollInterval = null;
 /**
  * Submit audit as a background job (returns immediately to UI).
  */
-async function submitBackgroundJob(moduleKeys, wordKeyword) {
+async function submitBackgroundJob(moduleKeys, wordKeyword, stagingUrls) {
     const formData = new FormData();
     formData.append('action', 'create');
     formData.append('project_id', projectId);
     formData.append('modules', moduleKeys.join(','));
     if (moduleKeys.includes('word') && wordKeyword) {
         formData.append('keyword', wordKeyword);
+    }
+    if (moduleKeys.includes('staging') && stagingUrls) {
+        formData.append('staging_urls', stagingUrls);
     }
     const response = await fetch('/api/jobs', { method: 'POST', headers: csrfHeaders(), body: formData });
     const data = await response.json();
@@ -596,44 +565,100 @@ async function triggerJobProcessing() {
 /**
  * Load and render the job status panel.
  */
+const CHECK_NAMES = { h1: 'H1', meta: 'Meta', noindex: 'Indexing', faq: 'FAQ', lorem: 'Placeholder', staging: 'Staging', word: 'Keywords' };
+
+function jobWhen(job) {
+    const t = job.completed_at || job.started_at || job.created_at;
+    if (!t) return '–';
+    const d = new Date(String(t).replace(' ', 'T') + 'Z');
+    return isNaN(d) ? escapeHtmlAttr(t) : d.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+/**
+ * Update the sticky live bar from the active job (if any).
+ */
+function renderLiveJobBar(job) {
+    const bar = document.getElementById('liveJobBar');
+    if (!bar) return;
+    // The table header sticks just below this bar while it is showing
+    const setOffset = () => document.documentElement.style.setProperty('--sticky-offset', bar.classList.contains('hidden') ? '0px' : bar.offsetHeight + 'px');
+    if (!job) { bar.classList.add('hidden'); setOffset(); return; }
+    const pct = Math.round(Number(job.progress_percent || 0));
+    const queued = job.status === 'queued';
+    document.getElementById('liveJobText').textContent = queued
+        ? `Audit waiting to start: ${Number(job.total_pages || 0).toLocaleString()} pages`
+        : `Auditing ${Number(job.processed_pages || 0).toLocaleString()} of ${Number(job.total_pages || 0).toLocaleString()} pages · ${(job.selected_modules || []).map(k => CHECK_NAMES[k] || k).join(', ')}`;
+    document.getElementById('liveJobPct').textContent = pct + '%';
+    document.getElementById('liveJobProgress').style.width = pct + '%';
+    const pause = document.getElementById('liveJobPause');
+    pause.textContent = queued ? 'Cancel' : 'Pause';
+    pause.onclick = () => queued ? cancelJob(job.id) : pauseJob(job.id);
+    bar.classList.remove('hidden');
+    setOffset();
+}
+
+/**
+ * Load and render the jobs table (and the live bar).
+ */
 async function loadJobStatusPanel() {
     if (typeof projectId === 'undefined') return;
     const panel = document.getElementById('jobStatusPanel');
     if (!panel) return;
-    
+
     try {
         const response = await fetch(`/api/jobs?action=list&project_id=${projectId}`);
         const data = await response.json();
         if (!data.success) return;
-        
-        const jobs = (data.jobs || []).slice(0, 5);
+
+        const all = data.jobs || [];
+        const active = all.find(j => j.status === 'processing') || all.find(j => j.status === 'queued');
+        renderLiveJobBar(active);
+
+        const jobs = all.slice(0, 8);
         if (jobs.length === 0) {
-            panel.innerHTML = '<p class="text-xs text-gray-400 text-center py-2">No recent jobs</p>';
-            return;
+            panel.innerHTML = '<p class="text-sm text-gray-500 py-2">No audits yet. Tick the checks above and choose Audit all pages.</p>';
+        } else {
+            panel.innerHTML = `
+            <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead><tr class="text-left border-b border-gray-200">
+                    <th scope="col" class="py-2 pr-3 font-semibold">Status</th>
+                    <th scope="col" class="py-2 pr-3 font-semibold">Checks</th>
+                    <th scope="col" class="py-2 pr-3 font-semibold min-w-[12rem]">Progress</th>
+                    <th scope="col" class="py-2 pr-3 font-semibold">Result</th>
+                    <th scope="col" class="py-2 pr-3 font-semibold">When</th>
+                    <th scope="col" class="py-2"><span class="sr-only">Actions</span></th>
+                </tr></thead>
+                <tbody>${jobs.map(job => {
+                    const pct = Math.round(Number(job.progress_percent || 0));
+                    const running = job.status === 'processing';
+                    const checks = (job.selected_modules || []).map(k => CHECK_NAMES[k] || k).join(', ');
+                    let result = '–';
+                    if (job.status === 'completed') result = `${Number(job.success_count || 0).toLocaleString()} ok · ${Number(job.failed_count || 0).toLocaleString()} with errors`;
+                    if (job.status === 'failed') result = `<span class="text-red-700" data-tip="${escapeHtmlAttr(job.error_message || 'Error')}">${escapeHtmlAttr((job.error_message || 'Error').slice(0, 60))}</span>`;
+                    let action = '';
+                    if (running) action = `<button onclick="pauseJob(${Number(job.id)})" class="btn btn-ghost !py-1 !px-2 !text-xs">Pause</button>`;
+                    if (job.status === 'queued') action = `<button onclick="cancelJob(${Number(job.id)})" class="btn btn-ghost !py-1 !px-2 !text-xs">Cancel</button>`;
+                    if (job.status === 'interrupted' || job.status === 'paused') action = `<button onclick="resumeJob(${Number(job.id)})" class="btn btn-ghost !py-1 !px-2 !text-xs">Resume</button>`;
+                    return `<tr class="border-b border-gray-100 last:border-0">
+                        <td class="py-2.5 pr-3 whitespace-nowrap">${running ? '<span class="bg-ring inline-block align-middle mr-1.5" aria-hidden="true"></span>' : ''}${getJobStatusBadge(job.status)}</td>
+                        <td class="py-2.5 pr-3 text-gray-700">${escapeHtmlAttr(checks)}</td>
+                        <td class="py-2.5 pr-3">
+                            <div class="flex items-center gap-2">
+                                <div class="flex-1 h-1.5 rounded-full bg-gray-200 overflow-hidden"><div class="h-full ${job.status === 'failed' ? 'bg-red-600' : 'bg-indigo-600'}" style="width:${pct}%"></div></div>
+                                <span class="font-mono text-xs text-gray-600 tabular-nums whitespace-nowrap">${Number(job.processed_pages || 0).toLocaleString()}/${Number(job.total_pages || 0).toLocaleString()}</span>
+                            </div>
+                        </td>
+                        <td class="py-2.5 pr-3 text-gray-700 whitespace-nowrap">${result}</td>
+                        <td class="py-2.5 pr-3 text-gray-500 whitespace-nowrap">${jobWhen(job)}</td>
+                        <td class="py-2.5 text-right">${action}</td>
+                    </tr>`;
+                }).join('')}</tbody>
+            </table></div>`;
         }
-        
-        let html = '';
-        jobs.forEach(job => {
-            const badge = getJobStatusBadge(job.status);
-            const pct = job.progress_percent || 0;
-            const mods = (job.selected_modules || []).join(', ');
-            html += `<div class="flex items-center gap-3 py-2 border-b border-gray-100 last:border-0">
-                <div class="flex-1 min-w-0">
-                    <div class="flex items-center gap-2">${badge}<span class="text-xs text-gray-600 truncate">${escapeHtmlAttr(mods)}</span></div>
-                    ${job.status === 'processing' ? `<div class="mt-1 w-full bg-gray-200 rounded-full h-1.5"><div class="bg-indigo-600 h-1.5 rounded-full" style="width:${pct}%"></div></div><p class="text-xs text-gray-500 mt-0.5">${job.processed_pages}/${job.total_pages} (${pct}%)</p>` : ''}
-                    ${job.status === 'completed' ? `<p class="text-xs text-gray-500 mt-0.5">${job.success_count} ok, ${job.failed_count} failed</p>` : ''}
-                    ${job.status === 'failed' ? `<p class="text-xs text-red-500 mt-0.5 truncate">${escapeHtmlAttr(job.error_message || 'Error')}</p>` : ''}
-                </div>
-                ${job.status === 'processing' ? `<button onclick="pauseJob(${job.id})" class="text-gray-400 hover:text-yellow-600" title="Pause"><i class="bi bi-pause-circle"></i></button>` : ''}
-                ${job.status === 'queued' ? `<button onclick="cancelJob(${job.id})" class="text-gray-400 hover:text-red-600" title="Cancel"><i class="bi bi-x-circle"></i></button>` : ''}
-                ${(job.status === 'interrupted' || job.status === 'paused') ? `<button onclick="resumeJob(${job.id})" class="text-gray-400 hover:text-green-600" title="Resume"><i class="bi bi-play-circle"></i></button>` : ''}
-            </div>`;
-        });
-        panel.innerHTML = html;
-        
-        const hasActive = jobs.some(j => j.status === 'processing' || j.status === 'queued');
-        if (hasActive && !jobPollInterval) startJobPolling();
-        else if (!hasActive && jobPollInterval) stopJobPolling();
+
+        if (active && !jobPollInterval) startJobPolling();
+        else if (!active && jobPollInterval) stopJobPolling();
     } catch (error) {
         console.error('Error loading job status:', error);
     }
@@ -653,6 +678,7 @@ function getJobStatusBadge(status) {
 
 function startJobPolling() {
     if (jobPollInterval) return;
+    window.__projectJobLoop = true;
     jobPollInterval = setInterval(async () => {
         await loadJobStatusPanel();
         triggerJobProcessing(); // not awaited: progress keeps refreshing while a batch runs
@@ -667,6 +693,8 @@ function startJobPolling() {
 
 function stopJobPolling() {
     if (jobPollInterval) { clearInterval(jobPollInterval); jobPollInterval = null; }
+    window.__projectJobLoop = false;
+    if (window.AuditActivity) window.AuditActivity.refresh();
     // Final refresh once processing has stopped so the workspace shows the completed state.
     if (typeof loadPages === 'function') loadPages();
     if (typeof loadPageStats === 'function') loadPageStats();
@@ -677,7 +705,7 @@ async function pauseJob(jobId) {
     const fd = new FormData(); fd.append('action', 'pause'); fd.append('job_id', jobId);
     const r = await fetch('/api/jobs', { method: 'POST', headers: csrfHeaders(), body: fd });
     const d = await r.json();
-    if (d.success) { showNotification('Job paused', 'info'); loadJobStatusPanel(); }
+    if (d.success) { loadJobStatusPanel(); }
     else showNotification(d.error || d.message || 'Could not pause', 'error');
 }
 
@@ -686,7 +714,7 @@ async function cancelJob(jobId) {
     const fd = new FormData(); fd.append('action', 'cancel'); fd.append('job_id', jobId);
     const r = await fetch('/api/jobs', { method: 'POST', headers: csrfHeaders(), body: fd });
     const d = await r.json();
-    if (d.success) { showNotification('Job cancelled', 'info'); loadJobStatusPanel(); }
+    if (d.success) { loadJobStatusPanel(); }
     else showNotification(d.error || d.message || 'Could not cancel', 'error');
 }
 
@@ -700,7 +728,6 @@ async function resumeJob(jobId) {
     const r = await fetch('/api/jobs', { method: 'POST', headers: csrfHeaders(), body: fd });
     const d = await r.json();
     if (d.success) {
-        showNotification('Job resumed', 'success');
         loadJobStatusPanel();
         startJobPolling();
     } else {

@@ -77,6 +77,10 @@ switch ($action) {
         handleCounts($jobService);
         break;
 
+    case 'active':
+        handleActive();
+        break;
+
     case 'pause':
         handlePause($jobService);
         break;
@@ -165,6 +169,16 @@ function handleCreate(JobService $jobService): void
             return;
         }
         $moduleParams['word'] = ['keywords' => $keywords];
+    }
+
+    // The staging check needs the site's staging address: it cannot be guessed
+    if (in_array('staging', $moduleKeys, true)) {
+        $hosts = \App\Modules\StagingAudit\StagingAuditProcessor::parseHosts(input('staging_urls', ''));
+        if (empty($hosts)) {
+            jsonResponse(['error' => 'Enter your staging URL to run the Staging check'], 400);
+            return;
+        }
+        $moduleParams['staging'] = ['hosts' => $hosts];
     }
 
     // Serialise check-then-create so a double click cannot queue two jobs
@@ -632,6 +646,12 @@ function handleRetry(): void
             }
         }
     }
+    if (in_array('staging', $moduleKeys, true)) {
+        $hosts = \App\Modules\StagingAudit\StagingAuditProcessor::parseHosts(input('staging_urls', ''));
+        if ($hosts) {
+            $moduleParams = ($moduleParams ?? []) + ['staging' => ['hosts' => $hosts]];
+        }
+    }
 
     $authService = new \App\Services\AuthService();
     $user = $authService->user();
@@ -713,4 +733,32 @@ function handleRecoverable(): void
         'success' => true,
         'recoverable' => $info,
     ]);
+}
+
+/**
+ * Running and queued jobs across every project the caller can see.
+ * Drives the background-activity indicator in the top bar.
+ */
+function handleActive(): void
+{
+    global $authorizationService;
+    $ids = $authorizationService->getAccessibleProjectIds();
+    if (empty($ids)) {
+        jsonResponse(['success' => true, 'jobs' => []]);
+    }
+    $ph = implode(',', array_fill(0, count($ids), '?'));
+    $rows = \Database\Database::getInstance()->query(
+        "SELECT aj.id, aj.project_id, aj.status, aj.processed_pages, aj.total_pages, aj.selected_modules,
+                p.project_name, p.uuid AS project_uuid
+         FROM audit_jobs aj INNER JOIN projects p ON p.id = aj.project_id
+         WHERE aj.status IN ('queued', 'processing') AND aj.project_id IN ($ph)
+         ORDER BY aj.created_at ASC LIMIT 10",
+        array_values($ids)
+    ) ?: [];
+    foreach ($rows as &$row) {
+        $row['selected_modules'] = json_decode($row['selected_modules'] ?? '[]', true) ?: [];
+        $row['progress_percent'] = (int) $row['total_pages'] > 0
+            ? round(((int) $row['processed_pages'] / (int) $row['total_pages']) * 100, 1) : 0;
+    }
+    jsonResponse(['success' => true, 'jobs' => $rows]);
 }

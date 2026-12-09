@@ -129,6 +129,34 @@
         paint();
     }
 
+    // ---------- Floating tooltip for [data-tip] (not clipped by scrolling tables) ----------
+    var tipEl = null;
+    function showTip(target) {
+        var text = target.getAttribute('data-tip');
+        if (!text) return;
+        if (!tipEl) {
+            tipEl = document.createElement('div');
+            tipEl.className = 'ui-tip';
+            tipEl.setAttribute('role', 'tooltip');
+            document.body.appendChild(tipEl);
+        }
+        tipEl.textContent = text;
+        tipEl.style.display = 'block';
+        var r = target.getBoundingClientRect();
+        var w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+        var left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
+        var top = r.top - h - 8;
+        if (top < 8) top = r.bottom + 8; // flip below when there's no room above
+        tipEl.style.left = left + 'px';
+        tipEl.style.top = top + 'px';
+    }
+    function hideTip() { if (tipEl) tipEl.style.display = 'none'; }
+    document.addEventListener('mouseover', function (e) { var t = e.target.closest && e.target.closest('[data-tip]'); if (t) showTip(t); });
+    document.addEventListener('mouseout', function (e) { var t = e.target.closest && e.target.closest('[data-tip]'); if (t && !t.contains(e.relatedTarget)) hideTip(); });
+    document.addEventListener('focusin', function (e) { var t = e.target.closest && e.target.closest('[data-tip]'); if (t) showTip(t); });
+    document.addEventListener('focusout', hideTip);
+    window.addEventListener('scroll', hideTip, true);
+
     window.UI = { api: api, toast: toast, initials: initials, esc: esc, showErrors: showErrors,
                   clearErrors: clearErrors, busy: busy, generatePassword: generatePassword,
                   strength: strength, bindStrength: bindStrength, csrf: csrf };

@@ -60,8 +60,12 @@ class MetaAuditProcessor
             // Validate meta description
             $descriptionStatus = $this->validateDescription($metaDescription);
 
-            // Determine overall status
+            // Determine overall status (a missing share image is a warning)
             $status = $this->determineOverallStatus($titleStatus, $descriptionStatus);
+            $imageStatus = $ogImage ? 'valid' : 'missing';
+            if ($status === 'PASS' && $imageStatus === 'missing') {
+                $status = 'WARNING';
+            }
 
             return [
                 'status' => $status,
@@ -72,6 +76,7 @@ class MetaAuditProcessor
                 'description_length' => mb_strlen($metaDescription ?? ''),
                 'description_status' => $descriptionStatus,
                 'og_image' => $ogImage,
+                'image_status' => $imageStatus,
                 'error' => null
             ];
 
@@ -152,14 +157,24 @@ class MetaAuditProcessor
         
         libxml_clear_errors();
 
-        $metaTags = $dom->getElementsByTagName('meta');
-        
-        foreach ($metaTags as $meta) {
-            $property = $meta->getAttribute('property');
-            
-            if ($property === 'og:image') {
-                $content = trim($meta->getAttribute('content'));
-                return !empty($content) ? $content : null;
+        // Social preview image, in order of preference. Sites use property= or
+        // name= interchangeably, so both are checked.
+        $found = [];
+        foreach ($dom->getElementsByTagName('meta') as $meta) {
+            $key = strtolower(trim($meta->getAttribute('property') ?: $meta->getAttribute('name')));
+            $content = trim($meta->getAttribute('content'));
+            if ($content !== '' && in_array($key, ['og:image', 'og:image:secure_url', 'og:image:url', 'twitter:image', 'twitter:image:src'], true)) {
+                $found[$key] = $found[$key] ?? $content;
+            }
+        }
+        foreach (['og:image', 'og:image:secure_url', 'og:image:url', 'twitter:image', 'twitter:image:src'] as $key) {
+            if (!empty($found[$key])) {
+                return $found[$key];
+            }
+        }
+        foreach ($dom->getElementsByTagName('link') as $link) {
+            if (strtolower(trim($link->getAttribute('rel'))) === 'image_src' && trim($link->getAttribute('href')) !== '') {
+                return trim($link->getAttribute('href'));
             }
         }
 

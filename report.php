@@ -61,6 +61,9 @@ $modulesJson = json_encode($modules, JSON_HEX_TAG | JSON_HEX_AMP);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($hero['project_name']) ?> — SEO Audit Report</title>
     <meta name="robots" content="noindex, nofollow">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=IBM+Plex+Mono:wght@400;500&display=swap">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <script>
@@ -69,6 +72,10 @@ $modulesJson = json_encode($modules, JSON_HEX_TAG | JSON_HEX_AMP);
                 extend: {
                     colors: {
                         brand: { 50:'#eef2ff',100:'#e0e7ff',500:'#6366f1',600:'#4f46e5',700:'#4338ca',800:'#3730a3' }
+                    },
+                    fontFamily: {
+                        sans: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],
+                        mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace']
                     }
                 }
             }

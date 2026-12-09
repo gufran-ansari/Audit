@@ -63,38 +63,47 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
 <body class="antialiased overflow-hidden <?= $isSuper ? 'role-super' : 'role-user' ?>">
 <?php require __DIR__ . '/templates/layout/app-start.php'; ?>
 
-<div class="max-w-[90rem]">
+<div class="w-full">
+                <!-- Live job progress (project-audits.js); sticks to the top while scrolling -->
+                <div id="liveJobBar" class="hidden sticky top-0 z-20 -mt-6 -mx-5 lg:-mx-8 mb-5 px-5 lg:px-8 py-2.5 border-b border-indigo-200 bg-indigo-50/95 dark:bg-gray-900/95 dark:border-gray-800 backdrop-blur" aria-live="polite">
+                    <div class="flex items-center gap-3 text-sm">
+                        <span class="bg-ring flex-shrink-0" aria-hidden="true"></span>
+                        <span id="liveJobText" class="font-medium text-gray-900 truncate"></span>
+                        <div class="hidden sm:block flex-1 max-w-md h-1.5 rounded-full bg-indigo-100 dark:bg-gray-800 overflow-hidden">
+                            <div id="liveJobProgress" class="h-full bg-indigo-600 transition-all duration-500" style="width:0%"></div>
+                        </div>
+                        <span id="liveJobPct" class="font-mono text-xs text-gray-600 tabular-nums"></span>
+                        <button type="button" id="liveJobPause" class="btn btn-ghost !py-1 !px-2 !text-xs ml-auto">Pause</button>
+                    </div>
+                </div>
+
                 <!-- Project header -->
-                <section class="flex flex-col xl:flex-row xl:items-stretch gap-5 mb-6">
-                    <dl class="sheet flex-1 grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-gray-200 dark:divide-gray-800">
+<?php
+                $lastAudit = $st['last_audit'] ?? null;
+                $lastAuditTs = $lastAudit ? strtotime($lastAudit) : null;
+                ?>
+                <section class="mb-6">
+                    <dl class="sheet grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-gray-200 dark:divide-gray-800">
                         <div class="px-5 py-4"><dt class="eyebrow">URLs</dt><dd class="font-display font-bold text-[2rem] leading-none mt-2"><?= number_format((int) $st['total_urls']) ?></dd></div>
                         <div class="px-5 py-4"><dt class="eyebrow">Passing</dt><dd class="font-display font-bold text-[2rem] leading-none mt-2 text-green-700 dark:text-green-400"><?= number_format((int) $st['passed']) ?></dd></div>
                         <div class="px-5 py-4"><dt class="eyebrow">Warnings</dt><dd class="font-display font-bold text-[2rem] leading-none mt-2 text-amber-700 dark:text-amber-400"><?= number_format((int) $st['warnings']) ?></dd></div>
                         <div class="px-5 py-4"><dt class="eyebrow">Failing</dt><dd class="font-display font-bold text-[2rem] leading-none mt-2 text-red-700 dark:text-red-400"><?= number_format((int) $st['failed']) ?></dd></div>
-                    </dl>
-                    <aside class="sheet xl:w-80 px-5 py-4 flex flex-col" aria-label="Who can see this project">
-                        <div class="flex items-center justify-between">
-                            <p class="eyebrow">Access</p>
-                            <span class="pill <?= $project['project_status'] === 'active' ? 'pill-active' : 'pill-inactive' ?>"><?= $project['project_status'] === 'active' ? 'Active' : 'Archived' ?></span>
+                        <div class="px-5 py-4 col-span-2 sm:col-span-1">
+                            <dt class="eyebrow">Last audit</dt>
+                            <?php if ($lastAuditTs): ?>
+                                <dd class="font-display font-bold text-2xl leading-none mt-2"><time datetime="<?= $e(date('c', $lastAuditTs)) ?>"><?= $e(date('j M Y', $lastAuditTs)) ?></time></dd>
+                                <dd class="text-xs text-gray-500 mt-1.5"><?= $e(date('g:i A', $lastAuditTs)) ?> UTC · <?= $e(timeAgo($lastAudit)) ?></dd>
+                            <?php else: ?>
+                                <dd class="font-display font-bold text-2xl leading-none mt-2 text-gray-400">Not yet</dd>
+                                <dd class="text-xs text-gray-500 mt-1.5">Run an audit from the URLs tab.</dd>
+                            <?php endif; ?>
                         </div>
-                        <?php if ($isSuper): ?>
-                            <div class="flex items-center mt-3 -space-x-2" id="accessAvatars">
-                                <?php foreach (array_slice($members, 0, 6) as $m): ?>
-                                    <span class="avatar sm alt ring-2 ring-white dark:ring-gray-900" title="<?= $e($m['name']) ?>"><?= $e(\App\Models\User::initials($m['name'])) ?></span>
-                                <?php endforeach; ?>
-                            </div>
-                            <p class="text-sm text-gray-600 dark:text-gray-400 mt-2" id="accessSummary">
-                                <?= count($members) ? count($members) . ' ' . (count($members) === 1 ? 'user' : 'users') . ' plus Super Admins' : 'Only Super Admins can see this project' ?>
-                            </p>
-                            <button type="button" class="btn btn-ghost mt-auto !py-1.5 !text-xs self-start" onclick="setActiveTab('access')"><i class="bi bi-people"></i>Manage access</button>
-                        <?php else: ?>
-                            <p class="text-sm text-gray-600 dark:text-gray-400 mt-3">Shared with you by a Super Admin. You can run audits and add overrides; sitemaps and settings are managed by Super Admins.</p>
-                        <?php endif; ?>
-                    </aside>
+                    </dl>
                 </section>
 
                 <!-- Workspace Tabs -->
-                <div class="sheet overflow-hidden">
+                <!-- overflow-clip (not hidden): keeps rounded corners without breaking the sticky table header -->
+                <div class="sheet overflow-clip">
                     
                     <!-- Tab Navigation -->
                     <div class="px-4 pt-1">
@@ -253,7 +262,7 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                                         <input type="checkbox" id="noindexAuditCheckbox" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500" checked>
                                         <span class="text-sm font-medium text-gray-700">
                                             <i class="bi bi-eye-slash mr-1"></i>
-                                            Noindex
+                                            Indexing
                                         </span>
                                     </label>
                                     <label class="flex items-center gap-2 cursor-pointer">
@@ -267,11 +276,11 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                                         <input type="checkbox" id="loremAuditCheckbox" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500" checked>
                                         <span class="text-sm font-medium text-gray-700">
                                             <i class="bi bi-file-text mr-1"></i>
-                                            Lorem
+                                            Placeholder
                                         </span>
                                     </label>
                                     <label class="flex items-center gap-2 cursor-pointer">
-                                        <input type="checkbox" id="stagingAuditCheckbox" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500" checked>
+                                        <input type="checkbox" id="stagingAuditCheckbox" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
                                         <span class="text-sm font-medium text-gray-700">
                                             <i class="bi bi-hdd-network mr-1"></i>
                                             Staging
@@ -312,12 +321,23 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                                 <!-- Search History / Suggestions -->
                                 <div id="wordSearchHistory" class="mt-2 flex flex-wrap gap-2"></div>
                             </div>
+
+                            <!-- Staging URL (the app can't know a site's staging address) -->
+                            <div id="stagingInputArea" class="mt-4 pt-4 border-t border-gray-100 hidden">
+                                <label for="stagingUrlInput" class="block text-sm font-semibold text-gray-700 mb-2">Staging site address</label>
+                                <input type="text" id="stagingUrlInput" class="input mono max-w-xl"
+                                       placeholder="e.g. staging.codezyners.in, dev.codezyners.in"
+                                       autocomplete="off" spellcheck="false">
+                                <p class="text-xs text-gray-500 mt-1">Every page is searched for links and references to these hosts. Separate several with commas. Remembered for this project on this browser.</p>
+                            </div>
+
+                            <p id="auditFormMessage" class="hidden mt-3 text-sm text-red-700" role="alert"></p>
                         </div>
                         
                         <!-- Job Status Panel -->
                         <div id="jobStatusWrapper" class="px-6 py-3 bg-white border-b border-gray-200">
-                            <div class="flex items-center justify-between mb-2">
-                                <h3 class="eyebrow">Audit jobs</h3>
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="text-base font-bold">Audit jobs</h3>
                                 <button onclick="loadJobStatusPanel()" class="text-xs text-gray-400 hover:text-indigo-600" title="Refresh">
                                     <i class="bi bi-arrow-clockwise"></i>
                                 </button>
@@ -352,40 +372,23 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                         </div>
                         
                         <!-- URLs Table -->
-                        <div class="overflow-x-auto">
-                            <table class="w-full min-w-[64rem]">
-                                <thead class="bg-gray-50 border-b border-gray-200">
+                        <!-- Header row stays pinned while the page scrolls past the table -->
+                        <div class="url-table-scroll">
+                            <table class="url-table w-full min-w-[64rem]">
+                                <thead>
                                     <tr>
-                                        <th class="px-4 py-3 text-left">
-                                            <input type="checkbox" id="selectAllPages" />
+                                        <th scope="col" class="px-4 py-3 text-left">
+                                            <input type="checkbox" id="selectAllPages" aria-label="Select all pages on this page" />
                                         </th>
-                                        <th class="px-3 py-3 text-left eyebrow font-normal">
-                                            URL
-                                        </th>
-                                        <th class="px-3 py-3 text-left eyebrow font-normal">
-                                            H1
-                                        </th>
-                                        <th class="px-3 py-3 text-left eyebrow font-normal">
-                                            Meta
-                                        </th>
-                                        <th class="px-3 py-3 text-left eyebrow font-normal">
-                                            Noindex
-                                        </th>
-                                        <th class="px-3 py-3 text-left eyebrow font-normal">
-                                            FAQ
-                                        </th>
-                                        <th class="px-3 py-3 text-left eyebrow font-normal">
-                                            Lorem
-                                        </th>
-                                        <th class="px-3 py-3 text-left eyebrow font-normal">
-                                            Staging
-                                        </th>
-                                        <th class="px-3 py-3 text-left eyebrow font-normal">
-                                            Word
-                                        </th>
-                                        <th class="px-3 py-3 text-left eyebrow font-normal">
-                                            Actions
-                                        </th>
+                                        <th scope="col" class="px-3 py-3 text-left">URL</th>
+                                        <th scope="col" class="px-3 py-3 text-left">H1</th>
+                                        <th scope="col" class="px-3 py-3 text-left">Meta</th>
+                                        <th scope="col" class="px-3 py-3 text-left">Indexing</th>
+                                        <th scope="col" class="px-3 py-3 text-left">FAQ</th>
+                                        <th scope="col" class="px-3 py-3 text-left">Placeholder</th>
+                                        <th scope="col" class="px-3 py-3 text-left">Staging</th>
+                                        <th scope="col" class="px-3 py-3 text-left">Keywords</th>
+                                        <th scope="col" class="px-3 py-3 text-left"><span class="sr-only">Details</span></th>
                                     </tr>
                                 </thead>
                                 <tbody id="pagesTableBody" class="bg-white divide-y divide-gray-200">
@@ -648,8 +651,7 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                 btn.disabled = true;
                 document.getElementById('accessStatus').textContent = 'Saved';
                 const n = res.assigned.length;
-                document.getElementById('accessSummary').textContent = n ? n + ' ' + (n === 1 ? 'user' : 'users') + ' plus Super Admins' : 'Only Super Admins can see this project';
-                document.getElementById('accessAvatars').innerHTML = res.assigned.slice(0, 6).map(u => '<span class="avatar sm alt ring-2 ring-white dark:ring-gray-900" title="' + UI.esc(u.name) + '">' + UI.esc(UI.initials(u.name)) + '</span>').join('');
+                document.getElementById('accessStatus').textContent = n ? 'Saved: ' + n + ' ' + (n === 1 ? 'user' : 'users') + ' plus Super Admins can see this project' : 'Saved: only Super Admins can see this project';
                 UI.toast('Access saved');
             });
         });

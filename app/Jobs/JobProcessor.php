@@ -202,6 +202,8 @@ class JobProcessor
                                 if ($key === 'word') {
                                     $keywords = $moduleParams['word']['keywords'] ?? [];
                                     $result = $processors[$key]->processHtml($html, $keywords);
+                                } elseif ($key === 'staging') {
+                                    $result = $processors[$key]->processHtml($html, $moduleParams['staging']['hosts'] ?? []);
                                 } else {
                                     $result = $processors[$key]->processHtml($html);
                                 }

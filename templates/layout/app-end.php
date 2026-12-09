@@ -14,6 +14,7 @@ $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 <script src="/assets/js/ui.js"></script>
 <script src="/assets/js/app.js"></script>
 <script src="/assets/js/dashboard.js"></script>
+<script src="/assets/js/activity.js"></script>
 <?php foreach (($pageScripts ?? []) as $src): ?>
 <script src="/<?= $e(ltrim($src, '/')) ?>"></script>
 <?php endforeach; ?>
