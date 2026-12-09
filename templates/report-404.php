@@ -4,26 +4,28 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
-    <title>Report Not Found</title>
+    <title>Report not available · Audit withGufran</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400;500;600;700&display=swap">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/assets/js/tw-config.js"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/assets/css/app.css">
+    <script>try { if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}</script>
 </head>
-<body class="bg-gray-50 font-sans antialiased min-h-screen flex items-center justify-center">
-    <div class="text-center px-6">
-        <div class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-6">
-            <i class="bi bi-file-earmark-x text-gray-400 text-3xl"></i>
+<body class="antialiased min-h-screen flex items-center justify-center p-6">
+    <main class="sheet max-w-md w-full text-center px-8 py-10">
+        <div class="w-16 h-16 rounded-full bg-accent-50 dark:bg-gray-800 flex items-center justify-center mx-auto mb-5">
+            <i class="bi bi-lock text-2xl text-accent-600" aria-hidden="true"></i>
         </div>
-        <h1 class="text-2xl font-bold text-gray-800 mb-2">Report Not Found</h1>
-        <p class="text-gray-500 text-sm max-w-md mx-auto mb-6">
-            The report you're looking for doesn't exist or has been set to private.
-            Please check the URL or contact the person who shared it with you.
+        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-accent-700 dark:text-accent-400">Client report</p>
+        <h1 class="font-display text-2xl font-bold mt-2">This report isn't available</h1>
+        <p class="text-gray-600 dark:text-gray-400 text-sm mt-2 leading-relaxed">
+            The link may be wrong, or the report has been made private.
+            Ask the person who shared it for a new link.
         </p>
-        <div class="flex items-center justify-center gap-2 text-xs text-gray-400">
-            <div class="w-6 h-6 bg-gradient-to-br from-indigo-600 to-purple-600 rounded flex items-center justify-center">
-                <i class="bi bi-clipboard-check text-white text-xs"></i>
-            </div>
-            <span>Audit withGufran</span>
-        </div>
-    </div>
+        <p class="mt-8 text-xs text-gray-500">Audit <span class="text-accent-600 font-semibold">withGufran</span></p>
+    </main>
 </body>
 </html>
