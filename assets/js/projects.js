@@ -185,7 +185,7 @@ function renderProjectCard(project) {
                 </div>
                 <p class="mt-2 text-xs text-gray-600 dark:text-gray-400 font-mono">
                     ${audited
-                        ? `${st.passed || 0} pass · ${st.warnings || 0} warn · <span class="${st.failed ? 'text-red-700 dark:text-red-400 font-semibold' : ''}">${st.failed || 0} fail</span>`
+                        ? `<span class="font-semibold text-green-600 dark:text-green-400">${st.passed || 0} pass</span> · <span class="font-semibold text-amber-600 dark:text-amber-400">${st.warnings || 0} warn</span> · <span class="font-semibold text-red-600 dark:text-red-400">${st.failed || 0} fail</span>`
                         : 'Not audited yet'}
                 </p>
             </div>
