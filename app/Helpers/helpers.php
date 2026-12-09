@@ -282,3 +282,19 @@ function requireSuperAdmin(string $message = 'Only a Super Admin can do this.'):
         jsonResponse(['success' => false, 'error' => $message], 403);
     }
 }
+
+/**
+ * <time> element for a database timestamp (UTC) that ui.js keeps current
+ * ("just now", "2 mins ago" ...). The server-rendered text is the fallback.
+ */
+function liveTime(?string $dbValue, string $prefix = ''): string
+{
+    if (!$dbValue || ($ts = strtotime($dbValue . ' UTC')) === false) {
+        return '';
+    }
+    $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+    return '<time data-live datetime="' . gmdate('Y-m-d\\TH:i:s\\Z', $ts) . '"'
+        . ($prefix !== '' ? ' data-prefix="' . $e($prefix) . '"' : '')
+        . ' title="' . $e(gmdate('j M Y, g:i A', $ts)) . ' UTC">'
+        . $e($prefix . timeAgo(gmdate('Y-m-d H:i:s', $ts))) . '</time>';
+}

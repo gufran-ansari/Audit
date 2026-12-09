@@ -35,6 +35,11 @@ class Database {
                 $config['password'],
                 $config['options']
             );
+
+            // PHP runs in UTC (bootstrap); make NOW() and TIMESTAMP reads UTC
+            // too, whatever the server's own timezone is. Without this, times
+            // written by MySQL looked hours old (or in the future) in the UI.
+            $this->connection->exec("SET time_zone = '+00:00'");
             
         } catch (PDOException $e) {
             error_log('Database Connection Error: ' . $e->getMessage());
