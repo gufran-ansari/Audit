@@ -17,7 +17,7 @@ if (input('action') === 'logout') {
         (new \App\Middleware\CsrfMiddleware())->handle();
         $controller->logout();
     }
-    redirect('/dashboard.php');
+    redirect('/dashboard/');
 }
 
 if (isMethod('POST')) {

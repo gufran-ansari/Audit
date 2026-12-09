@@ -22,7 +22,7 @@ class AuthMiddleware {
     public function handle() {
         if (!$this->authService->check()) {
             // Redirect to login page
-            header('Location: /login.php');
+            header('Location: /login/');
             exit;
         }
         

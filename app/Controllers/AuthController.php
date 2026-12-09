@@ -26,7 +26,7 @@ class AuthController {
     public function showLogin() {
         // If already logged in, redirect to dashboard
         if ($this->authService->check()) {
-            redirect('/dashboard.php');
+            redirect('/dashboard/');
         }
         
         // Generate CSRF token
@@ -51,7 +51,7 @@ class AuthController {
         if (!$rateLimiter->attempt($rateLimitKey, 5, 900)) {
             $retryAfter = $rateLimiter->retryAfter($rateLimitKey, 900);
             flash('error', 'Too many login attempts. Please try again in ' . ceil($retryAfter / 60) . ' minutes.');
-            redirect('/login.php');
+            redirect('/login/');
         }
 
         // Get input
@@ -63,7 +63,7 @@ class AuthController {
         if ($email === '' || $password === '') {
             flash('error', 'Enter your username or email and your password.');
             setOld(['login' => $email]);
-            redirect('/login.php');
+            redirect('/login/');
         }
         
         // Attempt login
@@ -74,11 +74,11 @@ class AuthController {
             $this->activityLog->logSecurity('auth_failed', 'Failed login attempt', [
                 'login' => $email,
                 'reason' => $result['message'],
-            ], '/login.php', 'POST');
+            ], '/login/', 'POST');
             
             flash('error', $result['message']);
             setOld(['login' => $email]);
-            redirect('/login.php');
+            redirect('/login/');
         }
 
         // Successful login — clear rate limit
@@ -101,7 +101,7 @@ class AuthController {
         flash('success', 'Welcome back, ' . $result['user']['name'] . '!');
         
         // Redirect to dashboard
-        redirect('/dashboard.php');
+        redirect('/dashboard/');
     }
     
     /**
@@ -110,7 +110,7 @@ class AuthController {
     public function logout() {
         $this->authService->logout();
         flash('success', 'You have been logged out successfully.');
-        redirect('/login.php');
+        redirect('/login/');
     }
     
     /**

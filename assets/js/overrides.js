@@ -12,7 +12,7 @@
 (function () {
     'use strict';
 
-    const API_URL = 'api/overrides';
+    const API_URL = '/api/overrides';
 
     const OVERRIDE_STATUSES = [
         { key: 'ignored', label: 'Ignored', color: '#6b7280', bg: 'rgba(107,114,128,0.14)', icon: 'bi-eye-slash' },
@@ -265,20 +265,20 @@
                 // Reload summary
                 if (currentProjectId) loadOverrideMap(currentProjectId);
             } else {
-                alert(data.error || 'Failed to save override');
+                UI.alert(data.error || 'Failed to save override', { type: 'error' });
                 btn.textContent = 'Save';
                 btn.disabled = false;
             }
         })
         .catch(function () {
-            alert('Network error. Please try again.');
+            UI.alert('Network error. Please try again.', { type: 'error' });
             btn.textContent = 'Save';
             btn.disabled = false;
         });
     }
 
-    function removeOverride(pageId, moduleName) {
-        if (!confirm('Remove this override? The page will revert to the original automated status.')) return;
+    async function removeOverride(pageId, moduleName) {
+        if (!await UI.confirm('The page goes back to the status the automated check gave it.', { title: 'Remove this override?', confirmText: 'Remove', danger: true })) return;
 
         fetch(API_URL, {
             method: 'POST',
@@ -301,11 +301,11 @@
                 document.dispatchEvent(new CustomEvent('overrideChanged', { detail: { pageId: pageId, moduleName: moduleName } }));
                 if (currentProjectId) loadOverrideMap(currentProjectId);
             } else {
-                alert(data.error || 'Failed to remove override');
+                UI.alert(data.error || 'Failed to remove override', { type: 'error' });
             }
         })
         .catch(function () {
-            alert('Network error.');
+            UI.alert('Network error. Please try again.', { type: 'error' });
         });
     }
 
@@ -344,10 +344,10 @@
                     histDiv.innerHTML = html;
                     container.appendChild(histDiv);
                 } else {
-                    alert('No history found for this override.');
+                    UI.alert('No history found for this override.');
                 }
             })
-            .catch(function () { alert('Failed to load history.'); });
+            .catch(function () { UI.alert('Failed to load history.', { type: 'error' }); });
     }
 
     // --- Helpers ---
@@ -394,15 +394,7 @@
     }
 
     function formatDate(dateStr) {
-        if (!dateStr) return '';
-        try {
-            var d = new Date(dateStr);
-            if (isNaN(d.getTime())) return dateStr;
-            var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-            return months[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
-        } catch (e) {
-            return dateStr;
-        }
+        return window.UI ? UI.timeAgo(dateStr) : String(dateStr || '');
     }
 
     /**

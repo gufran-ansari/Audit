@@ -314,7 +314,7 @@ class DashboardService
                 'subtitle' => $p['primary_domain'],
                 'id' => $p['id'],
                 'icon' => 'bi-folder',
-                'url' => 'project.php?uuid=' . urlencode($p['uuid']),
+                'url' => '/project/' . rawurlencode($p['uuid']) . '/',
             ];
         }
 
@@ -335,7 +335,7 @@ class DashboardService
                 'subtitle' => $pg['project_name'],
                 'id' => $pg['id'],
                 'icon' => 'bi-link-45deg',
-                'url' => 'project.php?uuid=' . urlencode($pg['project_uuid']),
+                'url' => '/project/' . rawurlencode($pg['project_uuid']) . '/',
             ];
         }
 
@@ -356,7 +356,7 @@ class DashboardService
                 'subtitle' => '/report/' . $r['report_slug'],
                 'id' => $r['id'],
                 'icon' => 'bi-file-earmark-text',
-                'url' => '/report/' . rawurlencode($r['report_slug']),
+                'url' => '/report/' . rawurlencode($r['report_slug']) . '/',
             ];
         }
 

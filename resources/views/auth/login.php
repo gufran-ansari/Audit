@@ -33,7 +33,7 @@ $oldLogin = old('login', $_COOKIE['remember_user'] ?? '');
             </div>
             <?php endif; ?>
 
-            <form method="POST" action="/login.php" id="loginForm" class="mt-6 space-y-4" novalidate>
+            <form method="POST" action="/login/" id="loginForm" class="mt-6 space-y-4" novalidate>
                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>">
 
                 <div class="field">
@@ -45,7 +45,7 @@ $oldLogin = old('login', $_COOKIE['remember_user'] ?? '');
                 <div class="field">
                     <div class="flex items-center justify-between">
                         <label for="password">Password</label>
-                        <a href="/forgot-password.php" class="text-xs font-medium text-indigo-700 hover:underline mb-1.5">Lost your password?</a>
+                        <a href="/forgot-password/" class="text-xs font-medium text-indigo-700 hover:underline mb-1.5">Lost your password?</a>
                     </div>
                     <div class="relative">
                         <input id="password" name="password" type="password" class="input !pr-11" autocomplete="current-password" required>

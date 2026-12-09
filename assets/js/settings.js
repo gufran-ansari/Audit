@@ -12,7 +12,7 @@
 (function () {
     'use strict';
 
-    const API = 'api/settings';
+    const API = '/api/settings';
 
     const CATEGORIES = {
         general: { label: 'General', icon: 'bi-gear', description: 'Name, timezone and how dates are shown.' },
@@ -192,7 +192,7 @@
 
         var html = '<div class="space-y-6">';
 
-        html += '<p class="text-gray-600 dark:text-gray-400">Application-wide configuration. User accounts are managed on the <a class="text-indigo-700 hover:underline" href="/users.php">Users</a> page.</p>';
+        html += '<p class="text-gray-600 dark:text-gray-400">Application-wide configuration. User accounts are managed on the <a class="text-indigo-700 hover:underline" href="/users/">Users</a> page.</p>';
 
         // Tab navigation
         html += '<nav class="tabs" role="tablist" aria-label="Settings sections" id="settingsTabs">';
@@ -370,7 +370,7 @@
                 setTimeout(function () { btn.textContent = 'Save changes'; }, 2000);
             } else {
                 var errMsg = res.errors ? Object.values(res.errors).join(', ') : (res.error || 'Save failed');
-                alert(errMsg);
+                UI.alert(errMsg, { type: 'error' });
             }
         });
     }
@@ -432,16 +432,19 @@
                 var action = this.dataset.action;
                 var id = parseInt(this.dataset.id);
                 if (action === 'deactivate') {
-                    if (confirm('Deactivate this admin?')) deactivateAdmin(id, function () { loadTabContent('admins'); });
+                    UI.confirm('They can no longer sign in until reactivated.', { title: 'Deactivate this user?', confirmText: 'Deactivate', danger: true })
+                        .then(function (ok) { if (ok) deactivateAdmin(id, function () { loadTabContent('admins'); }); });
                 } else if (action === 'activate') {
                     activateAdmin(id, function () { loadTabContent('admins'); });
                 } else if (action === 'reset_pw') {
-                    var pw = prompt('Enter new password for ' + (btn.dataset.name || 'user') + ' (min 8 chars):');
-                    if (pw && pw.length >= 8) resetPassword(id, pw, function (res) {
-                        if (res.success) alert('Password reset successfully');
-                        else alert(res.error || 'Failed');
-                    });
-                    else if (pw) alert('Password must be at least 8 characters');
+                    UI.prompt('Set a new password for ' + (btn.dataset.name || 'this user') + '. Use at least 8 characters.', { title: 'Reset password', type: 'password', minLength: 8, confirmText: 'Reset password' })
+                        .then(function (pw) {
+                            if (!pw) return;
+                            resetPassword(id, pw, function (res) {
+                                if (res.success) UI.toast('Password reset', 'success');
+                                else UI.alert(res.error || 'Could not reset the password', { type: 'error' });
+                            });
+                        });
                 }
             });
         });
@@ -480,7 +483,7 @@
             };
             createAdmin(data, function (res) {
                 if (res.success) { loadTabContent('admins'); }
-                else { alert(res.errors ? Object.values(res.errors).join(', ') : 'Failed'); }
+                else { UI.alert(res.errors ? Object.values(res.errors).join('\n') : 'Could not save', { type: 'error' }); }
             });
         });
     }

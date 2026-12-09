@@ -22,7 +22,7 @@ class RoleMiddleware {
     public function handle($requiredRole) {
         // First check if user is authenticated
         if (!$this->authService->check()) {
-            header('Location: /login.php');
+            header('Location: /login/');
             exit;
         }
         
@@ -56,7 +56,7 @@ class RoleMiddleware {
      */
     public function admin() {
         if (!$this->authService->check()) {
-            header('Location: /login.php');
+            header('Location: /login/');
             exit;
         }
         

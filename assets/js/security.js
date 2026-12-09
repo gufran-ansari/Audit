@@ -15,7 +15,7 @@
 (function () {
     'use strict';
 
-    const API = 'api/security';
+    const API = '/api/security';
 
     const SEVERITY_COLORS = {
         high: 'danger',
@@ -505,7 +505,7 @@
             .then(function (r) { return r.json(); })
             .then(function (data) {
                 if (!data.success || !data.event) {
-                    alert('Failed to load event details');
+                    UI.alert('Failed to load event details', { type: 'error' });
                     return;
                 }
                 showEventDetailModal(data.event);
@@ -742,7 +742,7 @@
                 setTimeout(function () { btn.textContent = originalText; }, 2000);
             } else {
                 var err = res.error || (res.errors ? Object.values(res.errors).join(', ') : 'Save failed');
-                alert(err);
+                UI.alert(err, { type: 'error' });
                 btn.textContent = originalText;
             }
         });
@@ -829,7 +829,7 @@
                 btn.textContent = '✓ Saved';
                 setTimeout(function () { btn.textContent = originalText; }, 2000);
             } else {
-                alert(res.error || 'Save failed');
+                UI.alert(res.error || 'Save failed', { type: 'error' });
             }
         });
     }
@@ -894,7 +894,7 @@
                     setTimeout(function () { btn.textContent = originalText; }, 2000);
                 } else {
                     btn.textContent = originalText;
-                    alert((res && res.error) || 'Save failed');
+                    UI.alert((res && res.error) || 'Save failed', { type: 'error' });
                 }
             });
         });
@@ -981,7 +981,7 @@
                 btn.textContent = '✓ Sent';
                 setTimeout(function () { btn.textContent = originalText; }, 2000);
             } else {
-                alert(res.error || 'Test failed');
+                UI.alert(res.error || 'Test failed', { type: 'error' });
                 btn.textContent = originalText;
             }
         });

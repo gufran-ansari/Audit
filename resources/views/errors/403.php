@@ -18,7 +18,7 @@
         <p class="text-gray-600 mb-8 max-w-md">
             You don't have permission to access this resource. Please contact your administrator if you believe this is an error.
         </p>
-        <a href="/dashboard.php" class="inline-flex items-center px-6 py-3 text-white bg-gradient-to-r from-indigo-600 to-purple-600 rounded-lg hover:opacity-90 transition-opacity">
+        <a href="/dashboard/" class="inline-flex items-center px-6 py-3 text-white bg-gradient-to-r from-indigo-600 to-purple-600 rounded-lg hover:opacity-90 transition-opacity">
             <i class="bi bi-arrow-left mr-2"></i>
             Back to Dashboard
         </a>

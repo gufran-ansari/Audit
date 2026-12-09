@@ -710,7 +710,7 @@ async function pauseJob(jobId) {
 }
 
 async function cancelJob(jobId) {
-    if (!confirm('Cancel this audit job?')) return;
+    if (!await UI.confirm('Pages already checked keep their results. The rest of the job stops.', { title: 'Cancel this audit job?', confirmText: 'Cancel job', cancelText: 'Keep running', danger: true })) return;
     const fd = new FormData(); fd.append('action', 'cancel'); fd.append('job_id', jobId);
     const r = await fetch('/api/jobs', { method: 'POST', headers: csrfHeaders(), body: fd });
     const d = await r.json();
@@ -768,11 +768,11 @@ async function retryFailedPages() {
     if (document.getElementById('wordAuditCheckbox')?.checked) moduleKeys.push('word');
 
     if (moduleKeys.length === 0) {
-        alert('Please select at least one module to retry.');
+        UI.alert('Select at least one check to retry.');
         return;
     }
 
-    if (!confirm('Retry all failed pages for the selected modules?')) return;
+    if (!await UI.confirm('Every page that failed in the selected checks is queued again.', { title: 'Retry failed pages?', confirmText: 'Retry' })) return;
 
     const fd = new FormData();
     fd.append('action', 'retry');

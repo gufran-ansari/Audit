@@ -12,7 +12,7 @@
     // Canonical report URL from the slug the page embeds (works whether the
     // page was opened as /report/<slug> or report.php?slug=<slug>).
     function reportBaseUrl() {
-        return '/report/' + encodeURIComponent(typeof REPORT_SLUG !== 'undefined' ? REPORT_SLUG : '');
+        return '/report/' + encodeURIComponent(typeof REPORT_SLUG !== 'undefined' ? REPORT_SLUG : '') + '/';
     }
 
     function init() {
@@ -37,7 +37,7 @@
         btn.innerHTML = '<i class="bi bi-hourglass-split"></i><span class="hidden lg:inline">Generating...</span>';
         btn.disabled = true;
 
-        window.location.href = reportBaseUrl() + '/export?format=pdf';
+        window.location.href = reportBaseUrl() + 'export/?format=pdf';
 
         // Reset button state after a short delay (the download will start)
         setTimeout(function () {
@@ -52,7 +52,7 @@
         if (!btn) return;
 
         btn.addEventListener('click', function () {
-            window.location.href = reportBaseUrl() + '/export?format=csv';
+            window.location.href = reportBaseUrl() + 'export/?format=csv';
         });
     }
 

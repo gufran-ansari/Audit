@@ -27,7 +27,7 @@
         var p = Math.round(Number(running.progress_percent || 0));
         indicator.classList.remove('hidden');
         indicator.classList.add('inline-flex');
-        indicator.href = '/project.php?uuid=' + encodeURIComponent(running.project_uuid) + '#urls';
+        indicator.href = '/project/' + encodeURIComponent(running.project_uuid) + '/#urls';
         pct.textContent = p + '%';
         var lines = jobs.map(function (j) {
             return (j.status === 'queued' ? 'Waiting: ' : 'Auditing: ') + j.project_name + ', ' +

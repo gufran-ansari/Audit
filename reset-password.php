@@ -29,7 +29,7 @@ if ($user && isMethod('POST')) {
     } elseif ($resets->reset($userId, $token, $password)) {
         ActivityLogService::getInstance()->log('password_reset', 'Password reset via email link', null, ['user_id' => $userId], 'user', $userId);
         flash('success', 'Your password has been reset. Sign in with your new password.');
-        redirect('/login.php');
+        redirect('/login/');
     } else {
         $user = null; // token expired between page load and submit
     }
@@ -58,7 +58,7 @@ $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                     <p class="font-semibold">This link is invalid or has expired</p>
                     <p class="mt-1">Reset links work once and expire after 1 hour. Request a new one.</p>
                 </div>
-                <a href="/forgot-password.php" class="btn btn-primary w-full mt-6">Request a new link</a>
+                <a href="/forgot-password/" class="btn btn-primary w-full mt-6">Request a new link</a>
             <?php else: ?>
                 <p class="text-sm text-gray-500 mt-2">For <span class="font-mono text-ink"><?= $e($user['username']) ?></span>. We've suggested a strong password; keep it or type your own.</p>
                 <form method="POST" class="mt-6 space-y-4" id="resetForm" novalidate>

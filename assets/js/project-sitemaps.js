@@ -94,7 +94,7 @@ function renderSitemaps(sitemaps) {
                         <div class="flex items-center gap-4 text-xs text-gray-600">
                             <span><i class="bi bi-link-45deg mr-1"></i>${sitemap.sitemap_type === 'sitemap_index' && !sitemap.last_imported_at ? 'Not imported yet' : Number(sitemap.total_urls || 0).toLocaleString() + ' URLs' + (sitemap.sitemap_type === 'sitemap_index' ? ' across its sitemaps' : '')}</span>
                             ${sitemap.last_fetched_at ? `
-                                <span><i class="bi bi-clock mr-1"></i>Last fetched ${formatDate(sitemap.last_fetched_at)}</span>
+                                <span><i class="bi bi-clock mr-1"></i>Last fetched ${UI.liveTime(sitemap.last_fetched_at)}</span>
                             ` : ''}
                         </div>
                     </div>
@@ -261,7 +261,7 @@ async function handleAddSitemap(e) {
  * Re-validate sitemap
  */
 async function revalidateSitemap(sitemapId) {
-    if (!confirm('Re-validate this sitemap?')) {
+    if (!await UI.confirm('The sitemap is fetched again and its page list is updated.', { title: 'Re-validate this sitemap?', confirmText: 'Re-validate' })) {
         return;
     }
     
@@ -295,7 +295,7 @@ async function revalidateSitemap(sitemapId) {
  * Delete sitemap
  */
 async function deleteSitemap(sitemapId) {
-    if (!confirm('Are you sure you want to delete this sitemap?')) {
+    if (!await UI.confirm('The sitemap is removed from this project. Pages already imported stay.', { title: 'Delete this sitemap?', confirmText: 'Delete', danger: true })) {
         return;
     }
     
@@ -420,19 +420,7 @@ function getTypeBadge(type) {
 }
 
 function formatDate(dateString) {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffMs = now - date;
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMs / 3600000);
-    const diffDays = Math.floor(diffMs / 86400000);
-    
-    if (diffMins < 1) return 'just now';
-    if (diffMins < 60) return `${diffMins} min ago`;
-    if (diffHours < 24) return `${diffHours}h ago`;
-    if (diffDays < 7) return `${diffDays}d ago`;
-    
-    return date.toLocaleDateString();
+    return UI.timeAgo(dateString);
 }
 
 function escapeHtml(text) {
@@ -447,12 +435,11 @@ function escapeHtml(text) {
 }
 
 function showNotification(message, type = 'info') {
-    // Simple alert for now (can be enhanced with toast notifications later)
-    alert(message);
+    UI.toast(message, type);
 }
 
 function showError(message) {
-    alert(message);
+    UI.alert(message, { type: 'error' });
 }
 
 /**

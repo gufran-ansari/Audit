@@ -13,7 +13,7 @@ use App\Services\RateLimiter;
 use App\Services\SecurityService;
 
 if ((new AuthService())->check()) {
-    redirect('/profile.php');
+    redirect('/profile/');
 }
 
 $sent = false;
@@ -66,7 +66,7 @@ $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                     <p class="font-semibold">Check your email</p>
                     <p class="mt-1">If an account matches <span class="font-mono"><?= $e($login) ?></span>, we've sent a link to set a new password. It works once and expires in 1 hour.</p>
                 </div>
-                <a href="/login.php" class="btn btn-ghost w-full mt-6">Back to sign in</a>
+                <a href="/login/" class="btn btn-ghost w-full mt-6">Back to sign in</a>
             <?php else: ?>
                 <p class="text-sm text-gray-500 mt-2">Enter your username or email. We'll email you a link to create a new password.</p>
                 <?php if ($error): ?>
@@ -82,7 +82,7 @@ $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                     </div>
                     <button class="btn btn-primary w-full !py-3">Email me a reset link</button>
                 </form>
-                <a href="/login.php" class="block text-center text-sm text-gray-500 hover:text-ink mt-6">← Back to sign in</a>
+                <a href="/login/" class="block text-center text-sm text-gray-500 hover:text-ink mt-6">← Back to sign in</a>
             <?php endif; ?>
         </div>
     </main>

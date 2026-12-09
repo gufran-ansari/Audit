@@ -18,7 +18,7 @@ switch ($action) {
         if (isMethod('POST')) {
             $controller->login();
         } else {
-            redirect('/login.php');
+            redirect('/login/');
         }
         break;
         
@@ -39,6 +39,6 @@ switch ($action) {
         break;
         
     default:
-        redirect('/login.php');
+        redirect('/login/');
         break;
 }

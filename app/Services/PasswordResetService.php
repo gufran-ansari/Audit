@@ -38,7 +38,7 @@ class PasswordResetService
         );
 
         $url = rtrim((require __DIR__ . '/../../config/app.php')['url'], '/')
-            . '/reset-password.php?id=' . (int) $user['id'] . '&token=' . $token;
+            . '/reset-password/?id=' . (int) $user['id'] . '&token=' . $token;
         $appName = getenv('APP_NAME') ?: 'Audit withGufran';
 
         $intro = $byAdmin

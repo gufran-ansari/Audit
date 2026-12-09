@@ -12,7 +12,7 @@
 (function () {
     'use strict';
 
-    const API = 'api/dashboard';
+    const API = '/api/dashboard';
     let notificationPollInterval = null;
 
     // --- Public API ---
@@ -120,7 +120,7 @@
 
         if (!findings.projects.length) {
             html += '<div class="px-5 py-12 text-center"><p class="text-gray-500 text-sm">No audited projects yet.</p>' +
-                    '<a href="projects.php" class="btn btn-ghost mt-4">Go to projects</a></div>';
+                    '<a href="/projects/" class="btn btn-ghost mt-4">Go to projects</a></div>';
         } else {
             html += '<div class="overflow-x-auto"><table class="w-full text-sm">';
             html += '<thead><tr class="border-b border-gray-200 dark:border-gray-800"><th scope="col" class="text-left px-5 py-2.5 eyebrow font-normal">Project</th>';
@@ -129,8 +129,8 @@
             });
             html += '</tr></thead><tbody>';
             findings.projects.forEach(function (p) {
-                html += '<tr class="border-b border-gray-100 dark:border-gray-800 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-900 cursor-pointer" data-href="project.php?uuid=' + encodeURIComponent(p.uuid) + '">';
-                html += '<th scope="row" class="text-left px-5 py-3 font-normal"><a class="font-semibold hover:underline" href="project.php?uuid=' + encodeURIComponent(p.uuid) + '">' + esc(p.project_name) + '</a>' +
+                html += '<tr class="border-b border-gray-100 dark:border-gray-800 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-900 cursor-pointer" data-href="/project/' + encodeURIComponent(p.uuid) + '/">';
+                html += '<th scope="row" class="text-left px-5 py-3 font-normal"><a class="font-semibold hover:underline" href="/project/' + encodeURIComponent(p.uuid) + '/">' + esc(p.project_name) + '</a>' +
                         '<span class="block font-mono text-xs text-gray-500 truncate max-w-[18rem]">' + esc(p.primary_domain) + ' · ' + Number(p.total_pages || 0).toLocaleString() + ' URLs</span></th>';
                 findings.modules.forEach(function (m) {
                     html += '<td class="px-2 py-3 text-center">' + cell(p.cells ? p.cells[m.module_name] : null, m.label) + '</td>';
@@ -517,15 +517,7 @@
     }
 
     function timeAgo(dateStr) {
-        if (!dateStr) return '';
-        var d = new Date(dateStr);
-        var now = new Date();
-        var diff = Math.floor((now - d) / 1000);
-        if (diff < 60) return 'just now';
-        if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
-        if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
-        if (diff < 604800) return Math.floor(diff / 86400) + 'd ago';
-        return d.toLocaleDateString();
+        return window.UI ? UI.timeAgo(dateStr) : String(dateStr || '');
     }
 
     function debounce(fn, delay) {

@@ -50,8 +50,33 @@ RewriteRule ^report/([a-z0-9-]+)/api/?$ routes/report-api.php?slug=$1 [END,QSA]
 # Report CSV/PDF export: /report/slug-here/export?format=csv
 RewriteRule ^report/([a-z0-9-]+)/export/?$ routes/report-export.php?slug=$1 [END,QSA]
 
-# Public report pretty URL: /report/slug-here -> report.php?slug=slug-here
-RewriteRule ^report/([a-z0-9-]+)/?$ report.php?slug=$1 [END,QSA]
+# ==============================================
+# PAGE URLS: every page address ends with "/"
+# ==============================================
+# Old .php addresses -> new URLs (GET/HEAD only, so form posts are untouched).
+# THE_REQUEST is the browser's original request line, so internal rewrites
+# below never loop back into these redirects.
+RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+RewriteCond %{THE_REQUEST} \s/project\.php\?uuid=([A-Za-z0-9-]+)[\s&]
+RewriteRule ^ /project/%1/? [R=301,L]
+
+RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+RewriteCond %{THE_REQUEST} \s/report\.php\?slug=([a-z0-9-]+)[\s&]
+RewriteRule ^ /report/%1/? [R=301,L]
+
+RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+RewriteCond %{THE_REQUEST} \s/(dashboard|projects|users|settings|security|profile|login|forgot-password|reset-password|upgrade)\.php[\s?]
+RewriteRule ^ /%1/ [R=301,L]
+
+# Add the missing trailing slash
+RewriteRule ^(dashboard|projects|users|settings|security|profile|login|forgot-password|reset-password|upgrade)$ /$1/ [R=301,L]
+RewriteRule ^project/([A-Za-z0-9-]+)$ /project/$1/ [R=301,L]
+RewriteRule ^report/([a-z0-9-]+)$ /report/$1/ [R=301,L]
+
+# Serve them
+RewriteRule ^(dashboard|projects|users|settings|security|profile|login|forgot-password|reset-password|upgrade)/$ $1.php [END,QSA]
+RewriteRule ^project/([A-Za-z0-9-]+)/$ project.php?uuid=$1 [END,QSA]
+RewriteRule ^report/([a-z0-9-]+)/$ report.php?slug=$1 [END,QSA]
 
 # ==============================================
 # API ROUTES (authenticated)

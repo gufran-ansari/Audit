@@ -4,8 +4,8 @@
  *
  * The single dynamic entry for the app. Sends authenticated users to the
  * dashboard and everyone else to the login page. There is no static markup
- * here — all UI lives in the dynamic PHP pages (dashboard.php, projects.php,
- * project.php, settings.php, report.php).
+ * here — all UI lives in the dynamic PHP pages (/dashboard/, /projects/,
+ * project.php, /settings/, report.php).
  */
 
 // ini_set('display_errors', 1);
@@ -19,9 +19,9 @@
 // $authService = new AuthService();
 
 // if ($authService->check()) {
-//     redirect('/dashboard.php');
+//     redirect('/dashboard/');
 // } else {
-//     redirect('/login.php');
+//     redirect('/login/');
 // }
 
 require __DIR__ . '/app/bootstrap.php';
@@ -31,7 +31,7 @@ use App\Services\AuthService;
 $authService = new AuthService();
 
 if ($authService->check()) {
-    redirect('/dashboard.php');
+    redirect('/dashboard/');
 } else {
-    redirect('/login.php');
+    redirect('/login/');
 }
