@@ -196,6 +196,15 @@ class ProjectRepository
     }
 
     /**
+     * Set project status ('active', 'paused' or 'archived')
+     */
+    public function setStatus(int $id, string $status): bool
+    {
+        $query = "UPDATE projects SET project_status = :status WHERE id = :id";
+        return $this->db->execute($query, ['status' => $status, 'id' => $id]);
+    }
+
+    /**
      * Restore archived project
      */
     public function restore(int $id): bool

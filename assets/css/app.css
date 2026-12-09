@@ -458,3 +458,52 @@ select.input { padding-right: 2rem; }
 
 /* Legacy badges (URL results table) */
 .dark .badge-secondary, .dark .status-badge.badge-secondary { background: var(--d-raised); color: #9BA6A4; }
+
+/* ---------- Breadcrumb (top bar) ---------- */
+.breadcrumb { padding-bottom: 0.375rem; }
+.breadcrumb ol { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem; font-size: 0.8125rem; line-height: 1.3; }
+.breadcrumb li { display: inline-flex; align-items: center; gap: 0.35rem; min-width: 0; }
+.crumb-link { display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 600; color: var(--accent); border-radius: 6px; transition: color 0.25s; }
+.crumb-link:hover { color: var(--accent-hover); text-decoration: underline; text-underline-offset: 3px; }
+.crumb-current { font-weight: 500; color: var(--ink); max-width: 28rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crumb-sep { font-size: 0.65rem; color: var(--faint); }
+.dark .crumb-link { color: var(--d-accent); }
+.dark .crumb-link:hover { color: #8FD3C0; }
+.dark .crumb-current { color: var(--d-text); }
+.dark .crumb-sep { color: #4B5755; }
+
+/* ---------- Themed dialogs (UI.confirm / UI.alert / UI.prompt) ---------- */
+.ui-dialog-lock { overflow: hidden; }
+.ui-dialog-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 1rem;
+    background: rgba(24, 24, 27, 0.42); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    opacity: 0; transition: opacity 180ms var(--ease-soft); }
+.ui-dialog-backdrop.is-open { opacity: 1; }
+.ui-dialog { width: 100%; max-width: 26rem; padding: 1.75rem 1.75rem 1.5rem; box-shadow: var(--shadow-popup);
+    transform: translateY(10px) scale(0.98); transition: transform 260ms var(--btn-ease); }
+.ui-dialog-backdrop.is-open .ui-dialog { transform: none; }
+.ui-dialog-icon { width: 2.75rem; height: 2.75rem; border-radius: 999px; display: grid; place-items: center; font-size: 1.25rem; margin-bottom: 1rem; }
+.ui-dialog-icon.tone-info { background: var(--accent-soft-2); color: var(--accent); }
+.ui-dialog-icon.tone-success { background: #dcfce7; color: var(--pass); }
+.ui-dialog-icon.tone-danger { background: #fee2e2; color: var(--fail); }
+.ui-dialog-title { font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); }
+.ui-dialog-msg { margin-top: 0.375rem; font-size: 0.9375rem; line-height: 1.55; color: var(--text-2); white-space: pre-line; }
+.ui-dialog-input { margin-top: 1rem; width: 100%; }
+.ui-dialog-err { margin-top: 0.375rem; font-size: 0.8125rem; color: var(--fail); }
+.ui-dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.5rem; flex-wrap: wrap; }
+.btn-danger-solid { background-color: var(--fail); color: #fff; border-color: var(--fail); }
+.btn-danger-solid::before { background-color: var(--sheet); }
+.btn-danger-solid:hover, .btn-danger-solid:focus-visible { color: var(--fail); box-shadow: 0 4px 14px rgba(220, 38, 38, 0.2); }
+.dark .ui-dialog-backdrop { background: rgba(0, 0, 0, 0.6); }
+.dark .ui-dialog-title { color: var(--d-text); }
+.dark .ui-dialog-msg { color: #A1A1AA; }
+.dark .ui-dialog-icon.tone-info { background: rgba(94, 184, 162, 0.14); color: var(--d-accent); }
+.dark .ui-dialog-icon.tone-success { background: rgba(34, 197, 94, 0.14); color: #4ade80; }
+.dark .ui-dialog-icon.tone-danger { background: rgba(239, 68, 68, 0.14); color: #f87171; }
+.dark .btn-danger-solid::before { background-color: var(--d-sheet); }
+.dark .btn-danger-solid:hover, .dark .btn-danger-solid:focus-visible { color: #f87171; }
+@media (prefers-reduced-motion: reduce) { .ui-dialog, .ui-dialog-backdrop { transition: none; } }
+
+/* ---------- Project card: domain link ---------- */
+.card-domain { color: var(--muted); }
+.card-domain:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.dark .card-domain:hover { color: var(--d-accent); }

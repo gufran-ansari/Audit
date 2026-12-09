@@ -142,7 +142,7 @@
                 '<input type="checkbox" name="project_ids" value="' + p.id + '" class="w-4 h-4 rounded text-indigo-600"' + (selected[Number(p.id)] ? ' checked' : '') + '>' +
                 '<span class="flex-1 min-w-0"><span class="block truncate">' + esc(p.project_name) + '</span>' +
                 '<span class="block font-mono text-xs text-gray-500 truncate">' + esc(p.primary_domain) + '</span></span>' +
-                (p.project_status === 'archived' ? '<span class="pill pill-inactive">Archived</span>' : '') +
+                (p.project_status === 'archived' ? '<span class="pill pill-inactive">Inactive</span>' : '') +
                 '</label>';
         }).join('');
     }

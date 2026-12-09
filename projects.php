@@ -16,7 +16,7 @@ $isSuper = ($currentUser['role'] ?? '') === 'super_admin';
 
 $pageTitle = $isSuper ? 'Projects' : 'My projects';
 $activeNav = 'projects';
-$pagePath = ['projects'];
+$breadcrumbs = [['Home', '/dashboard/'], [$isSuper ? 'Projects' : 'My projects', null]];
 $pageActions = $isSuper
     ? '<button id="createProjectBtn" class="btn btn-primary mr-2"><i class="bi bi-plus-lg"></i><span class="hidden sm:inline">New project</span></button>'
     : '';
@@ -43,7 +43,7 @@ $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
         </div>
         <select id="statusFilter" class="input sm:w-48" aria-label="Show">
             <option value="active">Active</option>
-            <option value="archived">Archived</option>
+            <option value="archived">Inactive</option>
             <option value="">All</option>
         </select>
     </div>

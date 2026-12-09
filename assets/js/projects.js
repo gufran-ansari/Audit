@@ -129,37 +129,45 @@ function renderProjects(projects) {
     
     emptyState.classList.add('hidden');
     
-    const isSuper = !!(window.APP && window.APP.isSuperAdmin);
+    window.__projectsById = {};
+    projects.forEach(p => { window.__projectsById[p.id] = p; });
+    projectsGrid.innerHTML = projects.map(renderProjectCard).join('');
+}
 
-    projectsGrid.innerHTML = projects.map(project => {
+/**
+ * One project card
+ */
+function renderProjectCard(project) {
+        const isSuper = !!(window.APP && window.APP.isSuperAdmin);
         const st = project.stats || {};
         const audited = (st.passed || 0) + (st.warnings || 0) + (st.failed || 0);
         const pct = n => audited ? Math.round((n / audited) * 1000) / 10 : 0;
-        const archived = project.project_status !== 'active';
+        const inactive = project.project_status !== 'active';
+        const siteUrl = withScheme(project.primary_domain);
         const menu = isSuper ? `
             <div class="relative">
                 <button onclick="toggleProjectMenu(${Number(project.id)})" class="top-btn -mr-2 -mt-1" aria-label="Actions for ${escapeHtml(project.project_name)}" aria-haspopup="true">
                     <i class="bi bi-three-dots"></i>
                 </button>
                 <div id="menu-${Number(project.id)}" class="hidden absolute right-0 mt-1 w-52 sheet shadow-lg z-10 py-1 text-sm">
-                    <a href="project.php?uuid=${encodeURIComponent(project.uuid)}#access" class="flex items-center gap-2 px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-800">
+                    <a href="/project/${encodeURIComponent(project.uuid)}/#access" class="flex items-center gap-2 px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-800">
                         <i class="bi bi-people"></i>Manage access
                     </a>
-                    ${archived
-                        ? `<button onclick="restoreProject(${Number(project.id)})" class="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-gray-50 dark:hover:bg-gray-800"><i class="bi bi-arrow-counterclockwise"></i>Restore project</button>`
-                        : `<button onclick="archiveProject(${Number(project.id)})" class="w-full flex items-center gap-2 px-3 py-2 text-left text-red-700 hover:bg-red-50 dark:hover:bg-red-950"><i class="bi bi-archive"></i>Archive project</button>`}
+                    ${inactive
+                        ? `<button onclick="setProjectStatus(${Number(project.id)}, 'active', this)" class="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-gray-50 dark:hover:bg-gray-800"><i class="bi bi-toggle-on"></i>Activate project</button>`
+                        : `<button onclick="setProjectStatus(${Number(project.id)}, 'inactive', this)" class="w-full flex items-center gap-2 px-3 py-2 text-left text-red-700 hover:bg-red-50 dark:hover:bg-red-950"><i class="bi bi-toggle-off"></i>Deactivate project</button>`}
                 </div>
             </div>` : '';
 
         return `
-        <article class="sheet card-hover flex flex-col ${archived ? 'opacity-75' : ''}">
+        <article class="sheet card-hover flex flex-col ${inactive ? 'opacity-75' : ''}" data-project-card="${Number(project.id)}">
             <div class="p-5 flex-1">
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
                         <h3 class="font-display text-lg font-bold leading-snug truncate">
-                            <a href="project.php?uuid=${encodeURIComponent(project.uuid)}" class="hover:underline">${escapeHtml(project.project_name)}</a>
+                            <a href="/project/${encodeURIComponent(project.uuid)}/" class="hover:underline">${escapeHtml(project.project_name)}</a>
                         </h3>
-                        <p class="font-mono text-xs text-gray-500 truncate mt-0.5">${escapeHtml(project.primary_domain)}</p>
+                        <a href="${escapeHtml(siteUrl)}" target="_blank" rel="noopener" class="card-domain block text-xs truncate mt-0.5" title="Open ${escapeHtml(siteUrl)} in a new tab">${escapeHtml(siteUrl)}</a>
                     </div>
                     ${menu}
                 </div>
@@ -183,16 +191,15 @@ function renderProjects(projects) {
             </div>
             <div class="px-5 py-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-3">
                 <p class="text-xs text-gray-500 truncate">
-                    ${st.last_audit ? 'Audited ' + formatDate(st.last_audit) : 'Updated ' + formatDate(project.updated_at)}
+                    ${st.last_audit ? UI.liveTime(st.last_audit, 'Audited ') : UI.liveTime(project.updated_at || project.created_at, 'Updated ')}
                     ${isSuper ? ` · <i class="bi bi-people"></i> ${Number(project.member_count || 0)}` : ''}
                 </p>
                 <div class="flex gap-1.5 flex-shrink-0">
                     <button onclick="viewReport(${Number(project.id)}, this)" class="btn btn-ghost !px-2.5 !py-1.5 !text-xs" title="Open client report"><i class="bi bi-file-earmark-text"></i>Report</button>
-                    <a href="project.php?uuid=${encodeURIComponent(project.uuid)}" class="btn btn-primary !px-2.5 !py-1.5 !text-xs">Open</a>
+                    <a href="/project/${encodeURIComponent(project.uuid)}/" class="btn btn-primary !px-2.5 !py-1.5 !text-xs">Open</a>
                 </div>
             </div>
         </article>`;
-    }).join('');
 }
 
 /**
@@ -382,7 +389,7 @@ document.addEventListener('click', function(e) {
  * Open project
  */
 function openProject(uuid) {
-    window.location.href = `project.php?uuid=${uuid}`;
+    window.location.href = `/project/${encodeURIComponent(uuid)}/`;
 }
 
 /**
@@ -405,11 +412,11 @@ async function viewReport(projectId, btn) {
         if (!data.success || !data.report || !data.report.report_slug) {
             throw new Error(data.error || 'Could not open report');
         }
-        const url = '/report/' + encodeURIComponent(data.report.report_slug);
+        const url = '/report/' + encodeURIComponent(data.report.report_slug) + '/';
         if (tab) tab.location.href = url; else window.location.href = url;
     } catch (e) {
         if (tab) tab.close();
-        alert(e.message || 'Could not open report');
+        UI.alert(e.message || 'Could not open report', { type: 'error' });
     } finally {
         if (btn) btn.disabled = false;
     }
@@ -419,67 +426,7 @@ async function viewReport(projectId, btn) {
  * Edit project (placeholder)
  */
 function editProject(projectId) {
-    alert('Edit project feature coming soon!');
-}
-
-/**
- * Archive project
- */
-async function archiveProject(projectId) {
-    if (!confirm('Are you sure you want to archive this project?')) {
-        return;
-    }
-    
-    try {
-        const formData = new FormData();
-        formData.append('action', 'archive');
-        formData.append('project_id', projectId);
-        formData.append('csrf_token', getCsrfToken());
-        
-        const response = await fetch('/api/projects', {
-            method: 'POST',
-            body: formData
-        });
-        
-        const data = await response.json();
-        
-        if (data.success) {
-            loadProjects();
-        } else {
-            alert(data.error || 'Failed to archive project');
-        }
-    } catch (error) {
-        console.error('Error archiving project:', error);
-        alert('Failed to archive project');
-    }
-}
-
-/**
- * Restore project
- */
-async function restoreProject(projectId) {
-    try {
-        const formData = new FormData();
-        formData.append('action', 'restore');
-        formData.append('project_id', projectId);
-        formData.append('csrf_token', getCsrfToken());
-        
-        const response = await fetch('/api/projects', {
-            method: 'POST',
-            body: formData
-        });
-        
-        const data = await response.json();
-        
-        if (data.success) {
-            loadProjects();
-        } else {
-            alert(data.error || 'Failed to restore project');
-        }
-    } catch (error) {
-        console.error('Error restoring project:', error);
-        alert('Failed to restore project');
-    }
+    UI.alert('Editing projects is coming soon.');
 }
 
 /**
@@ -499,29 +446,78 @@ function hideLoading() {
 
 function showError(message) {
     hideLoading();
-    alert(message);
+    UI.alert(message, { type: 'error' });
 }
 
 function getStatusBadge(status) {
     return status === 'active'
         ? '<span class="pill pill-active">Active</span>'
-        : '<span class="pill pill-inactive">Archived</span>';
+        : '<span class="pill pill-inactive">Inactive</span>';
+}
+
+/**
+ * Show a domain as a full URL: add https:// unless the stored value already has a scheme
+ */
+function withScheme(domain) {
+    const d = String(domain || '').trim();
+    if (!d) return '';
+    return /^[a-z][a-z0-9+.-]*:\/\//i.test(d) ? d : 'https://' + d.replace(/^\/+/, '');
+}
+
+/**
+ * Activate or deactivate a project (Super Admin), without reloading the page
+ */
+async function setProjectStatus(projectId, status, btn) {
+    const menu = document.getElementById(`menu-${projectId}`);
+    if (menu) menu.classList.add('hidden');
+
+    if (status === 'inactive') {
+        const name = ((window.__projectsById || {})[projectId] || {}).project_name || 'this project';
+        const ok = await UI.confirm(`Assigned users lose access to ${name} and it leaves the dashboard stats. Nothing is deleted, and you can activate it again at any time.`, {
+            title: 'Deactivate project?', confirmText: 'Deactivate', danger: true
+        });
+        if (!ok) return;
+    }
+    if (btn) btn.disabled = true;
+
+    const res = await UI.api('/api/projects', { action: 'set_status', project_id: projectId, status: status }, 'POST');
+    if (btn) btn.disabled = false;
+    if (!res.success) {
+        UI.toast(res.error || 'Could not update the project status', 'error');
+        return;
+    }
+
+    UI.toast(res.message || 'Status updated', 'success');
+    const shown = currentFilters.status;
+    const stored = res.status === 'active' ? 'active' : 'archived';
+    const card = document.querySelector(`[data-project-card="${projectId}"]`);
+
+    // The card no longer matches the filter in view: fade it out instead of reloading
+    if (card && shown && shown !== stored) {
+        card.style.transition = 'opacity 200ms, transform 200ms';
+        card.style.opacity = '0';
+        card.style.transform = 'scale(0.98)';
+        setTimeout(() => {
+            card.remove();
+            if (!projectsGrid.querySelector('[data-project-card]')) loadProjects();
+        }, 200);
+        return;
+    }
+    // Otherwise redraw this card in place with the new status
+    const project = (window.__projectsById || {})[projectId];
+    if (project && card) {
+        project.project_status = stored;
+        const tmp = document.createElement('div');
+        tmp.innerHTML = renderProjectCard(project);
+        card.replaceWith(tmp.firstElementChild);
+    } else {
+        loadProjects();
+    }
 }
 
 function formatDate(dateString) {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffMs = now - date;
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMs / 3600000);
-    const diffDays = Math.floor(diffMs / 86400000);
-    
-    if (diffMins < 1) return 'just now';
-    if (diffMins < 60) return `${diffMins} minute${diffMins > 1 ? 's' : ''} ago`;
-    if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
-    if (diffDays < 7) return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
-    
-    return date.toLocaleDateString();
+    // Database times are UTC; UI.timeAgo reads them correctly
+    return UI.timeAgo(dateString);
 }
 
 function escapeHtml(text) {

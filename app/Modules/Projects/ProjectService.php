@@ -196,6 +196,25 @@ class ProjectService
     }
 
     /**
+     * Set a project to 'active' or 'archived' (shown as Inactive)
+     */
+    public function setStatus(int $projectId, string $status): array
+    {
+        if (!in_array($status, ['active', 'archived'], true)) {
+            return ['success' => false, 'message' => 'Invalid status'];
+        }
+        $project = $this->repository->findById($projectId);
+        if (!$project || !$this->canAccessProject($project)) {
+            return ['success' => false, 'message' => 'Project not found'];
+        }
+        if (!$this->repository->setStatus($projectId, $status)) {
+            return ['success' => false, 'message' => 'Failed to update project status'];
+        }
+        $this->logActivity($projectId, 'status_changed', $status === 'active' ? 'Project activated' : 'Project deactivated');
+        return ['success' => true, 'status' => $status, 'message' => 'Status updated'];
+    }
+
+    /**
      * Restore archived project
      */
     public function restoreProject(int $projectId): array

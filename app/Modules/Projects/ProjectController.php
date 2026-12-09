@@ -35,7 +35,7 @@ class ProjectController
 
         // Changing a project's structure is reserved for Super Admins
 
-        if (in_array($action, ['create', 'update', 'archive', 'restore'], true)) {
+        if (in_array($action, ['create', 'update', 'archive', 'restore', 'set_status'], true)) {
 
             requireSuperAdmin();
 
@@ -83,6 +83,14 @@ class ProjectController
                 }
                 break;
             
+            case 'set_status':
+                if ($method === 'POST') {
+                    $this->setProjectStatus();
+                } else {
+                    jsonResponse(['error' => 'Method not allowed'], 405);
+                }
+                break;
+
             case 'activity':
                 $this->getActivityLogs();
                 break;
@@ -261,6 +269,49 @@ class ProjectController
                 'error' => $result['message']
             ], 403);
         }
+    }
+
+    /**
+     * Activate or deactivate a project. Inactive is stored as 'archived': assigned users
+     * lose access and it drops out of dashboard stats until it is activated again. Super Admin only.
+     */
+    private function setProjectStatus(): void
+    {
+        $projectId = (int)input('project_id');
+        $status = (string)input('status');
+
+        if (!$projectId || !in_array($status, ['active', 'inactive'], true)) {
+            jsonResponse(['success' => false, 'error' => 'Project ID and a status of active or inactive are required'], 400);
+            return;
+        }
+
+        $project = $this->service->getProject($projectId);
+        if (!$project) {
+            jsonResponse(['success' => false, 'error' => 'Project not found'], 404);
+            return;
+        }
+
+        $result = $this->service->setStatus($projectId, $status === 'active' ? 'active' : 'archived');
+        if (!$result['success']) {
+            jsonResponse(['success' => false, 'error' => $result['message']], 400);
+            return;
+        }
+
+        $label = $status === 'active' ? 'activated' : 'deactivated';
+        $this->activityLog->log(
+            'project_status_changed',
+            "Project '{$project['project_name']}' {$label}",
+            $projectId,
+            ['status' => $label],
+            'project',
+            $projectId
+        );
+
+        jsonResponse([
+            'success' => true,
+            'status' => $result['status'],
+            'message' => "Project {$label}"
+        ]);
     }
 
     /**

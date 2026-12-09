@@ -157,7 +157,138 @@
     document.addEventListener('focusout', hideTip);
     window.addEventListener('scroll', hideTip, true);
 
+    // ---------- Dates: the server sends UTC without a zone marker ----------
+    /** Parse "2026-12-09 14:32:00" (UTC from the database) or any ISO string. */
+    function parseDate(value) {
+        if (!value) return null;
+        if (value instanceof Date) return value;
+        var s = String(value).trim();
+        if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(s)) s = s.replace(' ', 'T') + 'Z';
+        var d = new Date(s);
+        return isNaN(d) ? null : d;
+    }
+
+    /** "just now", "12 seconds ago", "1 min ago", "3 hours ago", "2 days ago", then a date. */
+    function timeAgo(value) {
+        var d = parseDate(value);
+        if (!d) return '';
+        var s = Math.round((Date.now() - d.getTime()) / 1000);
+        if (s < -60) return d.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+        if (s < 5) return 'just now';
+        if (s < 60) return s + ' seconds ago';
+        var m = Math.floor(s / 60);
+        if (m < 60) return m + (m === 1 ? ' min ago' : ' mins ago');
+        var h = Math.floor(m / 60);
+        if (h < 24) return h + (h === 1 ? ' hour ago' : ' hours ago');
+        var days = Math.floor(h / 24);
+        if (days < 7) return days + (days === 1 ? ' day ago' : ' days ago');
+        return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    /** Markup for a self-updating relative time. */
+    function liveTime(value, prefix) {
+        var d = parseDate(value);
+        if (!d) return '';
+        return '<time data-live datetime="' + d.toISOString() + '"' + (prefix ? ' data-prefix="' + esc(prefix) + '"' : '') +
+            ' title="' + esc(d.toLocaleString()) + '">' + esc((prefix || '') + timeAgo(d)) + '</time>';
+    }
+
+    // Keep every <time data-live> current
+    function tickTimes() {
+        document.querySelectorAll('time[data-live]').forEach(function (t) {
+            var text = (t.getAttribute('data-prefix') || '') + timeAgo(t.getAttribute('datetime'));
+            if (t.textContent !== text) t.textContent = text;
+        });
+    }
+    setInterval(tickTimes, 5000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) tickTimes(); });
+    document.addEventListener('DOMContentLoaded', tickTimes);
+
+    /* ---------- Themed dialogs (replace window.alert / confirm / prompt) ----------
+     * UI.confirm(message, {title, confirmText, cancelText, danger}) -> Promise<boolean>
+     * UI.alert(message, {title, type: 'info'|'error'|'success'})    -> Promise<void>
+     * UI.prompt(message, {title, type, placeholder, minLength, confirmText}) -> Promise<string|null>
+     */
+    var dialogOpen = null;
+    function dialog(kind, message, o) {
+        o = o || {};
+        if (dialogOpen) dialogOpen(kind === 'confirm' ? false : null); // only one at a time
+        return new Promise(function (resolve) {
+            var last = document.activeElement;
+            var tone = o.danger ? 'danger' : (o.type === 'error' ? 'danger' : (o.type === 'success' ? 'success' : 'info'));
+            var icon = { danger: 'bi-exclamation-triangle', success: 'bi-check2-circle', info: kind === 'confirm' ? 'bi-question-circle' : 'bi-info-circle' }[tone];
+            var title = o.title || (kind === 'confirm' ? 'Are you sure?' : (kind === 'prompt' ? 'Enter a value' : (tone === 'danger' ? 'Something went wrong' : (tone === 'success' ? 'Done' : 'Note'))));
+            var okText = o.confirmText || (kind === 'alert' ? 'OK' : (kind === 'prompt' ? 'Save' : 'Confirm'));
+
+            var wrap = document.createElement('div');
+            wrap.className = 'ui-dialog-backdrop';
+            wrap.innerHTML =
+                '<div class="ui-dialog sheet" role="' + (kind === 'alert' ? 'alertdialog' : 'dialog') + '" aria-modal="true" aria-labelledby="uiDlgTitle" aria-describedby="uiDlgMsg">' +
+                  '<div class="ui-dialog-icon tone-' + tone + '"><i class="bi ' + icon + '" aria-hidden="true"></i></div>' +
+                  '<h2 id="uiDlgTitle" class="ui-dialog-title">' + esc(title) + '</h2>' +
+                  '<p id="uiDlgMsg" class="ui-dialog-msg">' + esc(message) + '</p>' +
+                  (kind === 'prompt' ? '<input class="input ui-dialog-input" type="' + (o.type === 'password' ? 'password' : 'text') + '" placeholder="' + esc(o.placeholder || '') + '" autocomplete="off"><p class="ui-dialog-err" hidden></p>' : '') +
+                  '<div class="ui-dialog-actions">' +
+                    (kind !== 'alert' ? '<button type="button" class="btn btn-ghost" data-act="cancel">' + esc(o.cancelText || 'Cancel') + '</button>' : '') +
+                    '<button type="button" class="btn ' + (o.danger ? 'btn-danger-solid' : 'btn-primary') + '" data-act="ok">' + esc(okText) + '</button>' +
+                  '</div>' +
+                '</div>';
+            document.body.appendChild(wrap);
+            document.documentElement.classList.add('ui-dialog-lock');
+            requestAnimationFrame(function () { wrap.classList.add('is-open'); });
+
+            var input = wrap.querySelector('.ui-dialog-input');
+            var okBtn = wrap.querySelector('[data-act="ok"]');
+            var cancelBtn = wrap.querySelector('[data-act="cancel"]');
+            // Destructive actions start on Cancel so Enter never deletes by accident
+            (input || (o.danger && cancelBtn) || okBtn).focus();
+
+            function close(value) {
+                dialogOpen = null;
+                document.removeEventListener('keydown', onKey, true);
+                wrap.classList.remove('is-open');
+                document.documentElement.classList.remove('ui-dialog-lock');
+                setTimeout(function () { wrap.remove(); }, 180);
+                if (last && last.focus) try { last.focus(); } catch (e) {}
+                resolve(value);
+            }
+            function cancelValue() { return kind === 'confirm' ? false : (kind === 'prompt' ? null : undefined); }
+            function accept() {
+                if (kind === 'prompt') {
+                    var v = input.value;
+                    if (o.minLength && v.length < o.minLength) {
+                        var err = wrap.querySelector('.ui-dialog-err');
+                        err.textContent = 'Use at least ' + o.minLength + ' characters.';
+                        err.hidden = false; input.focus(); return;
+                    }
+                    close(v);
+                } else close(kind === 'confirm' ? true : undefined);
+            }
+            function onKey(e) {
+                if (e.key === 'Escape') { e.preventDefault(); close(cancelValue()); }
+                else if (e.key === 'Enter' && (input ? document.activeElement === input : document.activeElement === okBtn)) { e.preventDefault(); accept(); }
+                else if (e.key === 'Enter' && document.activeElement === cancelBtn) { e.preventDefault(); close(cancelValue()); }
+                else if (e.key === 'Tab') { // keep focus inside the dialog
+                    var f = wrap.querySelectorAll('button, input');
+                    var first = f[0], lastF = f[f.length - 1];
+                    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); lastF.focus(); }
+                    else if (!e.shiftKey && document.activeElement === lastF) { e.preventDefault(); first.focus(); }
+                }
+            }
+            document.addEventListener('keydown', onKey, true);
+            okBtn.addEventListener('click', accept);
+            if (cancelBtn) cancelBtn.addEventListener('click', function () { close(cancelValue()); });
+            wrap.addEventListener('mousedown', function (e) { if (e.target === wrap) close(cancelValue()); });
+            dialogOpen = function (v) { close(v); };
+        });
+    }
+    function confirmDialog(message, o) { return dialog('confirm', message, o); }
+    function alertDialog(message, o) { return dialog('alert', message, o); }
+    function promptDialog(message, o) { return dialog('prompt', message, o); }
+
     window.UI = { api: api, toast: toast, initials: initials, esc: esc, showErrors: showErrors,
                   clearErrors: clearErrors, busy: busy, generatePassword: generatePassword,
-                  strength: strength, bindStrength: bindStrength, csrf: csrf };
+                  strength: strength, bindStrength: bindStrength, csrf: csrf,
+                  parseDate: parseDate, timeAgo: timeAgo, liveTime: liveTime, tickTimes: tickTimes,
+                  confirm: confirmDialog, alert: alertDialog, prompt: promptDialog };
 })();

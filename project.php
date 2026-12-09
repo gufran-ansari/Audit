@@ -25,7 +25,7 @@ $currentUser = $authService->user();
 $uuid = input('uuid');
 
 if (!$uuid) {
-    redirect('/projects.php');
+    redirect('/projects/');
     exit;
 }
 
@@ -35,7 +35,7 @@ $project = $projectService->getProjectByUuid($uuid);
 
 if (!$project) {
     flash('error', 'Project not found or access denied');
-    redirect('/projects.php');
+    redirect('/projects/');
     exit;
 }
 
@@ -53,7 +53,7 @@ $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 
 $pageTitle = $project['project_name'];
 $activeNav = 'projects';
-$pagePath = ['projects', $project['primary_domain']];
+$breadcrumbs = [['Home', '/dashboard/'], [$isSuper ? 'Projects' : 'My projects', '/projects/'], [$project['project_name'], null]];
 $pageActions = '<button type="button" onclick="openProjectReport(this)" class="btn btn-ghost mr-2"><i class="bi bi-file-earmark-text"></i><span class="hidden sm:inline">Client report</span></button>';
 $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', 'assets/js/project-audits.js', 'assets/js/overrides.js'];
 ?>
@@ -92,7 +92,7 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                             <dt class="eyebrow">Last audit</dt>
                             <?php if ($lastAuditTs): ?>
                                 <dd class="font-display font-bold text-2xl leading-none mt-2"><time datetime="<?= $e(date('c', $lastAuditTs)) ?>"><?= $e(date('j M Y', $lastAuditTs)) ?></time></dd>
-                                <dd class="text-xs text-gray-500 mt-1.5"><?= $e(date('g:i A', $lastAuditTs)) ?> UTC · <?= $e(timeAgo($lastAudit)) ?></dd>
+                                <dd class="text-xs text-gray-500 mt-1.5"><?= $e(date('g:i A', $lastAuditTs)) ?> UTC · <?= liveTime($lastAudit) ?></dd>
                             <?php else: ?>
                                 <dd class="font-display font-bold text-2xl leading-none mt-2 text-gray-400">Not yet</dd>
                                 <dd class="text-xs text-gray-500 mt-1.5">Run an audit from the URLs tab.</dd>
@@ -429,7 +429,7 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                             <div class="flex items-center gap-3 mt-4">
                                 <button type="button" class="btn btn-primary" id="saveAccessBtn" disabled>Save access</button>
                                 <span class="text-sm text-gray-500" id="accessStatus" aria-live="polite"></span>
-                                <a href="/users.php" class="text-sm text-indigo-700 hover:underline ml-auto">Add a new user</a>
+                                <a href="/users/" class="text-sm text-indigo-700 hover:underline ml-auto">Add a new user</a>
                             </div>
                         </div>
                     </div>
@@ -458,7 +458,7 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                                             <p class="text-sm font-medium text-gray-800"><?= htmlspecialchars($activity['activity_description']) ?></p>
                                             <p class="text-xs text-gray-500 mt-1">
                                                 by <?= htmlspecialchars($activity['user_name']) ?> • 
-                                                <?= timeAgo($activity['created_at']) ?>
+                                                <?= liveTime($activity['created_at']) ?>
                                             </p>
                                         </div>
                                     </div>
@@ -590,7 +590,7 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
             const res = await UI.api('/api/reports', { action: 'create', project_id: projectId }, 'POST');
             UI.busy(btn, false);
             if (res.success && res.report && res.report.report_slug) {
-                const url = '/report/' + encodeURIComponent(res.report.report_slug);
+                const url = '/report/' + encodeURIComponent(res.report.report_slug) + '/';
                 if (tab) tab.location.href = url; else location.href = url;
             } else {
                 if (tab) tab.close();
@@ -615,7 +615,7 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
             const list = document.getElementById('accessList');
             const q = (document.getElementById('accessSearch').value || '').toLowerCase();
             if (!accessUsers.length) {
-                list.innerHTML = '<p class="px-4 py-6 text-sm text-gray-500 text-center">No users yet. <a class="text-indigo-700 hover:underline" href="/users.php">Add one</a> to share this project.</p>';
+                list.innerHTML = '<p class="px-4 py-6 text-sm text-gray-500 text-center">No users yet. <a class="text-indigo-700 hover:underline" href="/users/">Add one</a> to share this project.</p>';
                 return;
             }
             const checked = new Set(currentAccess());
