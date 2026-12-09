@@ -17,7 +17,7 @@ $csrfToken = CsrfMiddleware::getToken() ?: CsrfMiddleware::generateToken();
 
 $pageTitle = 'Users';
 $activeNav = 'users';
-$pagePath = ['users'];
+$breadcrumbs = [['Home', '/dashboard/'], ['Users', null]];
 $pageActions = '<button type="button" id="addUserBtn" class="btn btn-primary mr-2"><i class="bi bi-person-plus"></i><span class="hidden sm:inline">Add user</span></button>';
 $pageScripts = ['assets/js/users.js'];
 $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');

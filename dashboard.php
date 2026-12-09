@@ -16,9 +16,9 @@ $isSuper = ($currentUser['role'] ?? '') === 'super_admin';
 
 $pageTitle = 'Dashboard';
 $activeNav = 'dashboard';
-$pagePath = ['dashboard'];
+$breadcrumbs = [['Home', null]];
 $pageActions = $isSuper
-    ? '<a href="/projects.php?create=1" class="btn btn-primary mr-2"><i class="bi bi-plus-lg"></i><span class="hidden sm:inline">New project</span></a>'
+    ? '<a href="/projects/?create=1" class="btn btn-primary mr-2"><i class="bi bi-plus-lg"></i><span class="hidden sm:inline">New project</span></a>'
     : '';
 $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 $hour = (int) date('G');
@@ -52,16 +52,6 @@ $firstName = explode(' ', trim($currentUser['name'] ?? ''))[0] ?: 'there';
 <script>
 (function () {
     var esc = UI.esc;
-    function timeAgo(dateStr) {
-        if (!dateStr) return '';
-        var diff = Math.floor((Date.now() - new Date(dateStr.replace(' ', 'T') + 'Z').getTime()) / 1000);
-        if (isNaN(diff)) return '';
-        if (diff < 60) return 'just now';
-        if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
-        if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
-        if (diff < 604800) return Math.floor(diff / 86400) + 'd ago';
-        return new Date(dateStr.replace(' ', 'T') + 'Z').toLocaleDateString();
-    }
 
     function loadActivity() {
         var feed = document.getElementById('activityFeed');
@@ -80,7 +70,7 @@ $firstName = explode(' ', trim($currentUser['name'] ?? ''))[0] ?: 'there';
                     '<span class="avatar sm alt">' + esc(UI.initials(who)) + '</span>' +
                     '<div class="flex-1 min-w-0"><p class="text-sm">' + esc(a.description || a.action) + '</p>' +
                     '<p class="text-xs text-gray-500 mt-0.5">' + esc(who) + (a.project_name ? ' · <span class="font-mono">' + esc(a.project_name) + '</span>' : '') + '</p></div>' +
-                    '<time class="font-mono text-[11px] text-gray-400 flex-shrink-0" datetime="' + esc(a.created_at) + '">' + timeAgo(a.created_at) + '</time></div>';
+                    '<span class="text-[11px] text-gray-400 flex-shrink-0">' + UI.liveTime(a.created_at) + '</span></div>';
             }).join('');
         });
     }

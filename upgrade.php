@@ -44,7 +44,7 @@ $needed = $upgrader->needsUpgrade();
 
 $pageTitle = 'Database upgrade';
 $activeNav = 'settings';
-$pagePath = ['settings', 'upgrade'];
+$breadcrumbs = [['Home', '/dashboard/'], ['Settings', '/settings/'], ['Database upgrade', null]];
 $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 ?>
 <!DOCTYPE html>

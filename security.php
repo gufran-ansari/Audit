@@ -24,7 +24,7 @@ $currentUser = $authService->user();
 $csrfToken = CsrfMiddleware::getToken() ?: CsrfMiddleware::generateToken();
 $pageTitle = 'Security';
 $activeNav = 'security';
-$pagePath = ['security'];
+$breadcrumbs = [['Home', '/dashboard/'], ['Security', null]];
 $pageScripts = ['assets/js/security.js'];
 ?>
 <!DOCTYPE html>

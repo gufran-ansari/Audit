@@ -7,7 +7,7 @@ use Database\Database;
 /**
  * Brings an existing database up to the current schema. Every step is
  * idempotent, so it is safe to run repeatedly. Used by:
- *   - upgrade.php (Super Admin button, for hosts without SSH)
+ *   - /upgrade/ (Super Admin button, for hosts without SSH)
  *   - php database/migrate_2026_12_fixes.php / migrate_2026_12_users.php
  *
  * Steps:

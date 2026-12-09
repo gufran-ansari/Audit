@@ -17,7 +17,7 @@ $csrfToken = CsrfMiddleware::getToken() ?: CsrfMiddleware::generateToken();
 
 $pageTitle = 'Your profile';
 $activeNav = 'profile';
-$pagePath = ['profile', $me['username']];
+$breadcrumbs = [['Home', '/dashboard/'], ['Your profile', null]];
 $pageScripts = ['assets/js/profile.js'];
 $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 $isSuper = $me['role'] === 'super_admin';

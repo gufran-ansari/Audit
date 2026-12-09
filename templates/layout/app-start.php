@@ -4,13 +4,14 @@
  *   $currentUser  ['name','role','username','initials']
  *   $activeNav    'dashboard' | 'projects' | 'users' | 'settings' | 'security' | 'profile'
  *   $pageTitle    page heading
- *   $pagePath     array of path segments for the mono eyebrow, e.g. ['projects', 'acme']
+ *   $breadcrumbs  [[label, href|null], ...], e.g. [['Home', '/dashboard/'], ['Projects', '/projects/'], ['Acme', null]];
+ *                 the last crumb (href null) is the current page
  *   $pageActions  optional HTML for the right side of the top bar (already escaped)
  */
 $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 $isSuper = ($currentUser['role'] ?? '') === 'super_admin';
 $activeNav = $activeNav ?? '';
-$pagePath = $pagePath ?? [];
+$breadcrumbs = $breadcrumbs ?? [['Home', '/dashboard/'], [$pageTitle ?? '', null]];
 $nav = function (string $key, string $href, string $icon, string $label) use ($activeNav, $e) {
     $active = $activeNav === $key;
     return '<a href="' . $e($href) . '" class="nav-item' . ($active ? ' active' : '') . '"' . ($active ? ' aria-current="page"' : '') . '>'
@@ -22,36 +23,36 @@ $nav = function (string $key, string $href, string $icon, string $label) use ($a
 
     <aside id="sidebar" class="shell-sidebar fixed lg:static inset-y-0 left-0 z-50 w-64 transform transition-transform duration-300 ease-in-out -translate-x-full lg:translate-x-0" aria-label="Main navigation">
         <div class="flex items-center justify-between h-[4.5rem] px-5">
-            <a href="/dashboard.php" class="shell-brand">Audit<small>withGufran</small></a>
+            <a href="/dashboard/" class="shell-brand">Audit<small>withGufran</small></a>
             <button id="closeSidebar" class="lg:hidden shell-icon-btn" aria-label="Close menu"><i class="bi bi-x-lg"></i></button>
         </div>
 
         <nav class="flex-1 px-3 pb-4 overflow-y-auto">
             <p class="shell-section">Work</p>
             <div class="space-y-0.5">
-                <?= $nav('dashboard', '/dashboard.php', 'bi-grid-1x2', 'Dashboard') ?>
-                <?= $nav('projects', '/projects.php', 'bi-folder2', $isSuper ? 'Projects' : 'My projects') ?>
+                <?= $nav('dashboard', '/dashboard/', 'bi-grid-1x2', 'Dashboard') ?>
+                <?= $nav('projects', '/projects/', 'bi-folder2', $isSuper ? 'Projects' : 'My projects') ?>
             </div>
             <?php if ($isSuper): ?>
             <p class="shell-section">Admin</p>
             <div class="space-y-0.5">
-                <?= $nav('users', '/users.php', 'bi-people', 'Users') ?>
-                <?= $nav('settings', '/settings.php', 'bi-sliders', 'Settings') ?>
-                <?= $nav('security', '/security.php', 'bi-shield-lock', 'Security') ?>
+                <?= $nav('users', '/users/', 'bi-people', 'Users') ?>
+                <?= $nav('settings', '/settings/', 'bi-sliders', 'Settings') ?>
+                <?= $nav('security', '/security/', 'bi-shield-lock', 'Security') ?>
             </div>
             <?php endif; ?>
         </nav>
 
         <div class="p-3 border-t border-white/10">
             <div class="shell-user">
-                <a href="/profile.php" class="flex items-center gap-3 min-w-0 flex-1" title="Your profile">
+                <a href="/profile/" class="flex items-center gap-3 min-w-0 flex-1" title="Your profile">
                     <span class="avatar" data-avatar><?= $e($currentUser['initials'] ?? '?') ?></span>
                     <span class="who">
                         <b data-user-name><?= $e($currentUser['name'] ?? '') ?></b>
                         <span><?= $isSuper ? 'Super Admin' : 'User' ?> · <?= $e($currentUser['username'] ?? '') ?></span>
                     </span>
                 </a>
-                <form method="POST" action="/login.php?action=logout">
+                <form method="POST" action="/login/?action=logout">
                     <input type="hidden" name="csrf_token" value="<?= $e(\App\Middleware\CsrfMiddleware::getToken() ?? '') ?>">
                     <button type="submit" class="shell-icon-btn" title="Sign out" aria-label="Sign out"><i class="bi bi-box-arrow-right"></i></button>
                 </form>
@@ -64,7 +65,20 @@ $nav = function (string $key, string $href, string $icon, string $label) use ($a
             <div class="flex items-center gap-3 min-w-0">
                 <button id="openSidebar" class="lg:hidden top-btn" aria-label="Open menu"><i class="bi bi-list text-xl"></i></button>
                 <div class="min-w-0">
-                    <p class="page-path truncate">/<?php foreach ($pagePath as $i => $seg): ?><?= $i ? '/' : '' ?><?= $i === count($pagePath) - 1 ? '<b>' . $e($seg) . '</b>' : $e($seg) ?><?php endforeach; ?></p>
+                    <nav aria-label="Breadcrumb" class="breadcrumb">
+                        <ol>
+                            <?php foreach ($breadcrumbs as $i => [$label, $href]): ?>
+                            <li>
+                                <?php if ($i > 0): ?><i class="bi bi-chevron-right crumb-sep" aria-hidden="true"></i><?php endif; ?>
+                                <?php if ($href): ?>
+                                    <a href="<?= $e($href) ?>" class="crumb-link"><?php if ($i === 0): ?><i class="bi bi-house-door" aria-hidden="true"></i><?php endif; ?><?= $e($label) ?></a>
+                                <?php else: ?>
+                                    <span class="crumb-current" aria-current="page"><?= $e($label) ?></span>
+                                <?php endif; ?>
+                            </li>
+                            <?php endforeach; ?>
+                        </ol>
+                    </nav>
                     <h1 class="page-title truncate"><?= $e($pageTitle ?? '') ?></h1>
                 </div>
             </div>
@@ -96,7 +110,7 @@ if ($isSuper && basename($_SERVER['SCRIPT_NAME'] ?? '') !== 'upgrade.php'
         echo '<div class="mb-5 flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">'
             . '<i class="bi bi-database-exclamation text-lg"></i>'
             . '<span class="flex-1 min-w-[16rem]"><b>Database upgrade needed.</b> Some pages will fail until the database matches this version of the app.</span>'
-            . '<a href="/upgrade.php" class="btn btn-primary !py-1.5">Review and upgrade</a></div>';
+            . '<a href="/upgrade/" class="btn btn-primary !py-1.5">Review and upgrade</a></div>';
     } else {
         $_SESSION['schema_ok_at'] = time();
     }

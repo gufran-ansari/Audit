@@ -24,7 +24,7 @@ $currentUser = $authService->user();
 $csrfToken = CsrfMiddleware::getToken() ?: CsrfMiddleware::generateToken();
 $pageTitle = 'Settings';
 $activeNav = 'settings';
-$pagePath = ['settings'];
+$breadcrumbs = [['Home', '/dashboard/'], ['Settings', null]];
 $pageScripts = ['assets/js/settings.js'];
 ?>
 <!DOCTYPE html>
