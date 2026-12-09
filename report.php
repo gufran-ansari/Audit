@@ -175,9 +175,9 @@ $modulesJson = json_encode($modules, JSON_HEX_TAG | JSON_HEX_AMP);
             <div>
                 <p class="eyebrow-dash">SEO audit report</p>
                 <h1 class="font-display font-extrabold tracking-tight leading-[1.04] text-[2.5rem] sm:text-6xl mt-5 text-gray-900">
-                    <?= htmlspecialchars($hero['project_name']) ?><br>
-                    <span class="text-accent-600"><?= htmlspecialchars($hero['domain']) ?></span>
+                    <?= htmlspecialchars($hero['project_name']) ?>
                 </h1>
+                <p class="text-base font-medium text-accent-600 mt-3 break-all"><?= htmlspecialchars($hero['domain']) ?></p>
                 <p class="text-lg text-gray-500 mt-5 max-w-xl leading-relaxed">
                     Every page in the sitemap checked for headings, meta tags, indexing, FAQ schema, placeholder text and staging links.
                 </p>
