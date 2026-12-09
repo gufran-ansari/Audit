@@ -50,10 +50,10 @@ class OtpService
         $minutes = (int) (self::TTL_SECONDS / 60);
         $text = "Hi {$user['name']},\n\nYour verification code to {$what} is:\n\n    {$code}\n\n"
             . "It expires in {$minutes} minutes. If you didn't request it, change your password and contact your administrator.\n\n— {$appName}";
-        $html = '<div style="font-family:Arial,sans-serif;font-size:15px;color:#0E1B2C;max-width:520px">'
+        $html = '<div style="font-family:'Bricolage Grotesque',Arial,sans-serif;font-size:15px;color:#0E1B2C;max-width:520px">'
             . '<p>Hi ' . htmlspecialchars($user['name']) . ',</p>'
             . '<p>Your verification code to ' . htmlspecialchars($what) . ' is:</p>'
-            . '<p style="font-family:monospace;font-size:28px;letter-spacing:6px;font-weight:bold">' . $code . '</p>'
+            . '<p style="font-family:'Bricolage Grotesque',Arial,sans-serif;font-size:28px;letter-spacing:6px;font-weight:bold">' . $code . '</p>'
             . '<p style="color:#5B6676;font-size:13px">It expires in ' . $minutes . ' minutes. If you didn\'t request it, change your password and contact your administrator.</p></div>';
 
         $mailer = new Mailer();

@@ -3,7 +3,7 @@
  * Loaded after styles.css. Tokens:
  *   Ink #0E1B2C · Paper #F2F4F7 · Sheet #FFFFFF · Rule #DDE2E9
  *   Cobalt #2D4BE0 (actions) · Highlighter #FFE45C (signature mark only)
- * Type: Bricolage Grotesque (display + body) · IBM Plex Mono (URLs, codes)
+ * Type: Bricolage Grotesque only (every role)
  */
 :root {
     --ink: #0E1B2C;
@@ -21,7 +21,7 @@
     --radius: 10px;
     --font-display: "Bricolage Grotesque", system-ui, sans-serif;
     --font-body: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
-    --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+    --font-mono: "Bricolage Grotesque", system-ui, sans-serif; /* kept as a name; same typeface */
 }
 
 body {
@@ -32,7 +32,8 @@ body {
 }
 
 h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.015em; }
-code, kbd, .font-mono { font-family: var(--font-mono); }
+/* Browsers give form controls and code their own fonts; use the app font */
+button, input, select, textarea, code, kbd, pre, samp, .font-mono { font-family: var(--font-body); }
 
 :focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; border-radius: 4px; }
 

@@ -182,15 +182,8 @@ function renderPages(pages, pagination) {
                 <input type="checkbox" class="page-checkbox" data-page-id="${page.id}" />
             </td>
             <td class="px-3 py-3 min-w-[18rem] max-w-[28rem]">
-                <div class="flex items-start">
-                    <i class="bi bi-link-45deg text-gray-400 mr-2 mt-0.5"></i>
-                    <div class="flex-1 min-w-0">
-                        <p class="font-mono text-xs text-gray-900 break-words" title="${escapeHtml(page.original_url)}">${escapeHtml(page.original_url)}</p>
-                        ${page.original_url !== page.normalized_url ? `
-                            <p class="text-xs text-gray-500 mt-1">Normalized: ${escapeHtml(page.normalized_url)}</p>
-                        ` : ''}
-                    </div>
-                </div>
+                <p class="text-[0.9375rem] font-bold leading-snug text-gray-900">${escapeHtml(pageName(page))}</p>
+                <a href="${escapeHtml(page.original_url)}" target="_blank" rel="noopener" class="block text-xs text-gray-500 hover:text-indigo-700 hover:underline break-all mt-0.5">${escapeHtml(simpleUrl(page.original_url))}</a>
             </td>
             <td class="px-3 py-3">
                 ${getAuditResultBadge(page.h1_status, page.h1_data, 'h1')}
@@ -818,8 +811,9 @@ function renderPageDetailDrawer(page) {
         <div class="fixed inset-y-0 right-0 z-50 w-full max-w-xl bg-white shadow-2xl overflow-y-auto">
             <div class="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
                 <div>
-                    <h3 class="text-lg font-bold text-gray-800">Page audit details</h3>
-                    <p class="text-xs text-gray-500 break-all mt-1">${escapeHtml(page.original_url)}</p>
+                    <p class="eyebrow">Page audit</p>
+                    <h3 class="text-lg font-bold text-gray-800 mt-0.5">${escapeHtml(pageName(page))}</h3>
+                    <a href="${escapeHtml(page.original_url)}" target="_blank" rel="noopener" class="text-xs text-gray-500 hover:text-indigo-700 hover:underline break-all mt-1 inline-block">${escapeHtml(simpleUrl(page.original_url))}</a>
                 </div>
                 <button onclick="closePageDetailDrawer()" class="text-gray-400 hover:text-gray-600">
                     <i class="bi bi-x-lg text-xl"></i>
@@ -828,9 +822,8 @@ function renderPageDetailDrawer(page) {
             <div class="px-6 py-4 space-y-4">
                 <!-- URL Info -->
                 <div class="bg-gray-50 rounded-lg p-4">
-                    <h4 class="text-sm font-semibold text-gray-800 mb-2">URL Information</h4>
-                    <p class="text-xs text-gray-700 break-all"><strong>Original:</strong> ${escapeHtml(page.original_url)}</p>
-                    <p class="text-xs text-gray-700 break-all mt-1"><strong>Normalized:</strong> ${escapeHtml(page.normalized_url || page.original_url)}</p>
+                    <h4 class="text-sm font-semibold text-gray-800 mb-2">About this URL</h4>
+                    <p class="text-xs text-gray-700 break-all"><strong>URL:</strong> ${escapeHtml(page.original_url)}</p>
                     ${page.sitemap_url ? `<p class="text-xs text-gray-700 break-all mt-1"><strong>Sitemap:</strong> ${escapeHtml(page.sitemap_url)}</p>` : ''}
                     <p class="text-xs text-gray-700 mt-1"><strong>Status:</strong> ${escapeHtml(page.url_status || 'active')}</p>
                 </div>
@@ -871,6 +864,35 @@ function closePageDetailDrawer() {
 /**
  * Utility functions
  */
+
+/**
+ * A readable name for a page: its meta title (without the " | Site name"
+ * suffix), else its H1, else words from the URL path.
+ */
+function pageName(page) {
+    const meta = parseResult(page.meta_data);
+    const h1 = parseResult(page.h1_data);
+    let title = (meta && meta.title) || '';
+    if (title) {
+        const parts = title.split(/\s+[|–—-]\s+/);
+        if (parts.length > 1 && parts[0].trim().length >= 3) title = parts[0];
+        return title.trim();
+    }
+    if (h1 && h1.h1_text) return String(h1.h1_text).trim();
+    try {
+        const path = new URL(page.original_url).pathname.replace(/\/+$/, '');
+        if (!path) return 'Home page';
+        const last = decodeURIComponent(path.split('/').pop()).replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ').trim();
+        return last ? last.charAt(0).toUpperCase() + last.slice(1) : 'Home page';
+    } catch (e) {
+        return page.original_url;
+    }
+}
+
+/** URL without the scheme, e.g. codezyners.in/about/ */
+function simpleUrl(url) {
+    return String(url || '').replace(/^https?:\/\//i, '');
+}
 
 const META_LIMITS = { titleMin: 30, titleMax: 60, descMin: 120, descMax: 160 };
 

@@ -380,7 +380,7 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                                         <th scope="col" class="px-4 py-3 text-left">
                                             <input type="checkbox" id="selectAllPages" aria-label="Select all pages on this page" />
                                         </th>
-                                        <th scope="col" class="px-3 py-3 text-left">URL</th>
+                                        <th scope="col" class="px-3 py-3 text-left">Page</th>
                                         <th scope="col" class="px-3 py-3 text-left">H1</th>
                                         <th scope="col" class="px-3 py-3 text-left">Meta</th>
                                         <th scope="col" class="px-3 py-3 text-left">Indexing</th>

@@ -39,7 +39,8 @@
                 fontFamily: {
                     sans: ['"Bricolage Grotesque"', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
                     display: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],
-                    mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+                    // One typeface everywhere: font-mono classes also use Bricolage
+                    mono: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif']
                 }
             }
         }

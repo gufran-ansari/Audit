@@ -281,8 +281,8 @@
                 maintainAspectRatio: false,
                 plugins: { legend: { display: false } },
                 scales: {
-                    x: { grid: { display: false }, border: { color: grid }, ticks: { color: tick, maxTicksLimit: 12, font: { size: 10, family: 'IBM Plex Mono' } } },
-                    y: { beginAtZero: true, grid: { color: grid }, border: { color: grid }, ticks: { color: tick, precision: 0, font: { size: 10, family: 'IBM Plex Mono' } } }
+                    x: { grid: { display: false }, border: { color: grid }, ticks: { color: tick, maxTicksLimit: 12, font: { size: 10, family: 'Bricolage Grotesque' } } },
+                    y: { beginAtZero: true, grid: { color: grid }, border: { color: grid }, ticks: { color: tick, precision: 0, font: { size: 10, family: 'Bricolage Grotesque' } } }
                 },
                 interaction: { intersect: false, mode: 'index' }
             }
