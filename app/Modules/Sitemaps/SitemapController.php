@@ -127,16 +127,20 @@ class SitemapController
                 'sitemap_discovered',
                 "Discovered {$result['count']} sitemap(s) for project",
                 $projectId,
-                ['count' => $result['count'], 'sitemaps' => array_column($result['sitemaps'], 'url')],
+                ['count' => $result['count'], 'sitemaps' => array_column($result['sitemaps'], 'sitemap_url')],
                 'sitemap',
                 null
             );
-            
+
+            // Fetch every page right away, following sitemap indexes
+            $import = $this->importAll($projectId, $result['sitemaps']);
+
             jsonResponse([
                 'success' => true,
-                'message' => 'Sitemaps discovered successfully',
+                'message' => 'Sitemaps discovered and imported',
                 'sitemaps' => $result['sitemaps'],
-                'count' => $result['count']
+                'count' => $result['count'],
+                'import' => $import,
             ]);
         } else {
             jsonResponse([
@@ -177,10 +181,14 @@ class SitemapController
                 $sitemap['id']
             );
             
+            // Fetch every page right away, following sitemap indexes
+            $import = $this->importAll($projectId, [$sitemap]);
+
             jsonResponse([
                 'success' => true,
-                'message' => 'Sitemap added successfully',
-                'sitemap' => $sitemap
+                'message' => 'Sitemap added and imported',
+                'sitemap' => $sitemap,
+                'import' => $import,
             ], 201);
         } else {
             jsonResponse([
@@ -412,5 +420,55 @@ class SitemapController
                 'error' => $result['error']
             ], 404);
         }
+    }
+
+    /**
+     * Import pages from the given sitemaps. Indexes go first; their child
+     * sitemaps are imported by the index import, so they are not repeated.
+     *
+     * @return array{imported:int, duplicates:int, invalid:int, sitemaps:int, failed:int, errors:string[]}
+     */
+    private function importAll(int $projectId, array $sitemaps): array
+    {
+        @set_time_limit(300);
+        // Release the session lock so the rest of the UI stays usable meanwhile
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+
+        usort($sitemaps, fn($a, $b) => ($b['sitemap_type'] === 'sitemap_index') <=> ($a['sitemap_type'] === 'sitemap_index'));
+
+        $pages = new \App\Modules\Pages\PageService();
+        $repo = new SitemapRepository();
+        $totals = ['imported' => 0, 'duplicates' => 0, 'invalid' => 0, 'sitemaps' => 0, 'failed' => 0, 'errors' => []];
+
+        foreach ($sitemaps as $sitemap) {
+            $fresh = $repo->findById((int) $sitemap['id']);
+            if (!$fresh || ($fresh['status'] ?? '') !== 'validated') {
+                continue;
+            }
+            // Already imported as a child of an index earlier in this loop
+            if (!empty($fresh['last_imported_at']) && strtotime($fresh['last_imported_at']) >= time() - 600 && $fresh['sitemap_type'] !== 'sitemap_index') {
+                continue;
+            }
+
+            $result = $pages->importFromSitemap((int) $fresh['id']);
+            if (empty($result['success'])) {
+                $totals['failed']++;
+                $totals['errors'][] = $fresh['sitemap_url'] . ': ' . ($result['error'] ?? 'import failed');
+                continue;
+            }
+            $totals['imported'] += (int) ($result['imported'] ?? 0);
+            $totals['duplicates'] += (int) ($result['duplicates'] ?? 0);
+            $totals['invalid'] += (int) ($result['invalid'] ?? 0);
+            $totals['sitemaps'] += 1 + (int) ($result['nested_sitemaps'] ?? 0);
+            $totals['failed'] += (int) ($result['failed_sitemaps'] ?? 0);
+        }
+
+        if ($totals['imported'] > 0) {
+            $this->activityLog->log('urls_imported', "Imported {$totals['imported']} URL(s) from sitemaps", $projectId, $totals, 'sitemap', null);
+        }
+
+        return $totals;
     }
 }

@@ -222,7 +222,9 @@ class SitemapService
             'sitemap_type' => $validation['type'],
             'status' => 'validated',
             'discovered_from' => $discoveredFrom,
-            'total_urls' => $validation['count'] ?? 0,
+            // For an index, 'count' is the number of child sitemaps, not URLs;
+            // the real URL total is filled in by the import.
+            'total_urls' => $validation['type'] === 'sitemap_index' ? 0 : ($validation['count'] ?? 0),
             'last_fetched_at' => date('Y-m-d H:i:s')
         ]);
 
@@ -495,7 +497,6 @@ class SitemapService
         $this->repository->update($sitemapId, [
             'sitemap_type' => $validation['type'],
             'status' => 'validated',
-            'total_urls' => $validation['count'] ?? 0,
             'last_fetched_at' => date('Y-m-d H:i:s')
         ]);
 

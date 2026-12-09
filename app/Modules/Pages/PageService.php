@@ -73,6 +73,14 @@ class PageService
             return $this->importFromSitemapIndex($sitemapId, $sitemap['sitemap_url'], $sitemap['project_id']);
         }
 
+        // A row saved as a plain sitemap can turn out to be an index (the site
+        // changed, or it was stored before index detection worked): follow it.
+        $body = $this->fetchUrl($sitemap['sitemap_url']);
+        if ($body !== false && \App\Helpers\SitemapXml::parse($body)['type'] === 'sitemapindex') {
+            $this->sitemapRepository->update($sitemapId, ['sitemap_type' => 'sitemap_index']);
+            return $this->importFromSitemapIndex($sitemapId, $sitemap['sitemap_url'], (int) $sitemap['project_id']);
+        }
+
         // Extract URLs from regular sitemap
         $extraction = $this->extractUrlsFromSitemap($sitemap['sitemap_url']);
 

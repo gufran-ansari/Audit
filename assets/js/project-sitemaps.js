@@ -92,7 +92,7 @@ function renderSitemaps(sitemaps) {
                         </div>
                         <p class="text-sm font-medium text-gray-800 truncate mb-1">${escapeHtml(sitemap.sitemap_url)}</p>
                         <div class="flex items-center gap-4 text-xs text-gray-600">
-                            <span><i class="bi bi-link-45deg mr-1"></i>${sitemap.total_urls} URLs</span>
+                            <span><i class="bi bi-link-45deg mr-1"></i>${sitemap.sitemap_type === 'sitemap_index' && !sitemap.last_imported_at ? 'Not imported yet' : Number(sitemap.total_urls || 0).toLocaleString() + ' URLs' + (sitemap.sitemap_type === 'sitemap_index' ? ' across its sitemaps' : '')}</span>
                             ${sitemap.last_fetched_at ? `
                                 <span><i class="bi bi-clock mr-1"></i>Last fetched ${formatDate(sitemap.last_fetched_at)}</span>
                             ` : ''}
@@ -104,9 +104,9 @@ function renderSitemaps(sitemaps) {
                                 <i class="bi bi-arrow-clockwise"></i>
                             </button>
                         ` : ''}
-                        ${sitemap.status === 'validated' && sitemap.total_urls === 0 ? `
-                            <button onclick="importUrls(${sitemap.id})" class="super-only btn btn-primary" title="Import URLs">
-                                <i class="bi bi-download"></i>
+                        ${sitemap.status === 'validated' && sitemap.sitemap_type !== 'nested_sitemap' ? `
+                            <button onclick="importUrls(${sitemap.id})" class="super-only btn ${sitemap.last_imported_at ? 'btn-ghost' : 'btn-primary'}" title="${sitemap.last_imported_at ? 'Fetch again to pick up new pages' : 'Fetch every page in this sitemap'}">
+                                <i class="bi bi-download"></i>${sitemap.last_imported_at ? 'Import again' : 'Import URLs'}
                             </button>
                         ` : ''}
                         ${sitemap.total_urls > 0 ? `
@@ -137,15 +137,15 @@ function showEmptyState() {
  */
 async function discoverSitemaps() {
     discoverSitemapsBtn.disabled = true;
-    discoverSitemapsBtn.innerHTML = '<i class="bi bi-arrow-repeat animate-spin mr-2"></i>Discovering...';
+    discoverSitemapsBtn.innerHTML = '<i class="bi bi-arrow-repeat animate-spin mr-2"></i>Finding and importing…';
     
     sitemapsContainer.innerHTML = `
         <div class="text-center py-8">
             <div class="inline-flex items-center justify-center w-16 h-16 bg-indigo-100 rounded-full mb-3">
                 <i class="bi bi-arrow-repeat animate-spin text-3xl text-indigo-600"></i>
             </div>
-            <p class="text-sm text-gray-600">Discovering sitemaps...</p>
-            <p class="text-xs text-gray-500 mt-2">Checking robots.txt and common locations</p>
+            <p class="text-sm text-gray-600">Finding sitemaps and importing their pages…</p>
+            <p class="text-xs text-gray-500 mt-2">Checks robots.txt and common locations, then follows every sitemap inside an index. Large sites can take a minute.</p>
         </div>
     `;
     
@@ -163,12 +163,9 @@ async function discoverSitemaps() {
         const data = await response.json();
         
         if (data.success) {
-            // Show success message
-            showNotification(`Discovered ${data.count} sitemap(s)`, 'success');
-            
-            // Reload sitemaps and page stats
-            await loadSitemaps();
-            location.reload(); // Reload to update stats
+            const note = importSummary(data.import);
+            showNotification(`Found ${data.count} sitemap${data.count === 1 ? '' : 's'}. ${note}`, 'success');
+            setTimeout(reloadOnUrlsTab, 1800);
         } else {
             showNotification(data.error || 'No sitemaps found. Try adding one manually.', 'error');
             showEmptyState();
@@ -179,7 +176,7 @@ async function discoverSitemaps() {
         showEmptyState();
     } finally {
         discoverSitemapsBtn.disabled = false;
-        discoverSitemapsBtn.innerHTML = '<i class="bi bi-search mr-2"></i>Auto-Discover';
+        discoverSitemapsBtn.innerHTML = '<i class="bi bi-search mr-2"></i>Find sitemaps';
     }
 }
 
@@ -221,7 +218,7 @@ async function handleAddSitemap(e) {
     addSitemapSuccessMessage.classList.add('hidden');
     
     addSitemapSubmitBtn.disabled = true;
-    addSitemapSubmitBtn.innerHTML = '<i class="bi bi-arrow-repeat animate-spin mr-2"></i>Adding...';
+    addSitemapSubmitBtn.innerHTML = '<i class="bi bi-arrow-repeat animate-spin mr-2"></i>Adding and importing…';
     
     const formData = new FormData(addSitemapForm);
     formData.append('action', 'add');
@@ -237,13 +234,10 @@ async function handleAddSitemap(e) {
         const data = await response.json();
         
         if (data.success) {
+            const note = importSummary(data.import);
+            if (note) addSitemapSuccessMessage.querySelector('p').lastChild.textContent = ' Sitemap added. ' + note;
             addSitemapSuccessMessage.classList.remove('hidden');
-            
-            setTimeout(() => {
-                closeAddModal();
-                loadSitemaps();
-                location.reload(); // Reload to update stats
-            }, 1500);
+            setTimeout(reloadOnUrlsTab, 2000);
         } else {
             if (data.error) {
                 addSitemapValidationText.textContent = data.error;
@@ -251,7 +245,7 @@ async function handleAddSitemap(e) {
             }
             
             addSitemapSubmitBtn.disabled = false;
-            addSitemapSubmitBtn.innerHTML = '<i class="bi bi-plus-lg mr-2"></i>Add Sitemap';
+            addSitemapSubmitBtn.innerHTML = '<i class="bi bi-plus-lg mr-2"></i>Add sitemap';
         }
     } catch (error) {
         console.error('Error adding sitemap:', error);
@@ -259,7 +253,7 @@ async function handleAddSitemap(e) {
         addSitemapValidationMessage.classList.remove('hidden');
         
         addSitemapSubmitBtn.disabled = false;
-        addSitemapSubmitBtn.innerHTML = '<i class="bi bi-plus-lg mr-2"></i>Add Sitemap';
+        addSitemapSubmitBtn.innerHTML = '<i class="bi bi-plus-lg mr-2"></i>Add sitemap';
     }
 }
 
@@ -334,13 +328,26 @@ async function deleteSitemap(sitemapId) {
 /**
  * Import URLs from sitemap
  */
+/**
+ * "Imported 17 new URLs from 4 sitemaps (2 already in the project)"
+ */
+function importSummary(imp) {
+    if (!imp) return '';
+    let msg = `Imported ${imp.imported} new URL${imp.imported === 1 ? '' : 's'}`;
+    if (imp.sitemaps > 1) msg += ` from ${imp.sitemaps} sitemaps`;
+    if (imp.duplicates > 0) msg += ` (${imp.duplicates} already in the project)`;
+    if (imp.failed > 0) msg += `. ${imp.failed} sitemap${imp.failed === 1 ? '' : 's'} couldn't be read`;
+    return msg + '.';
+}
+
+function reloadOnUrlsTab() {
+    location.hash = 'urls';
+    location.reload();
+}
+
 async function importUrls(sitemapId) {
-    if (!confirm('Import all URLs from this sitemap? This may take a few moments.')) {
-        return;
-    }
-    
     try {
-        showNotification('Importing URLs... Please wait.', 'info');
+        showNotification('Fetching every page in this sitemap, including sitemaps inside it…', 'info');
         
         const formData = new FormData();
         formData.append('action', 'import');
@@ -355,27 +362,13 @@ async function importUrls(sitemapId) {
         const data = await response.json();
         
         if (data.success) {
-            let message = `Successfully imported ${data.imported} URLs`;
-            if (data.duplicates > 0) {
-                message += ` (${data.duplicates} duplicates skipped)`;
-            }
-            if (data.invalid > 0) {
-                message += ` (${data.invalid} invalid)`;
-            }
-            if (data.nested_sitemaps) {
-                message += ` from ${data.nested_sitemaps} nested sitemaps`;
-            }
-            showNotification(message, 'success');
-            
-            // Reload sitemaps to show updated counts
-            loadSitemaps();
-            
-            // Switch to URLs tab after 1.5 seconds
-            setTimeout(() => {
-                if (typeof setActiveTab === 'function') {
-                    setActiveTab('urls');
-                }
-            }, 1500);
+            showNotification(importSummary({
+                imported: data.imported || 0,
+                duplicates: data.duplicates || 0,
+                sitemaps: 1 + (data.nested_sitemaps || 0),
+                failed: data.failed_sitemaps || 0
+            }), 'success');
+            setTimeout(reloadOnUrlsTab, 1500);
         } else {
             showNotification(data.error || 'Failed to import URLs', 'error');
         }
