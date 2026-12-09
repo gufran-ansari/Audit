@@ -35,9 +35,9 @@ if (strlen($path) > 60) $path = substr($path, 0, 57) . '…';
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400;500;600;700&display=swap">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="/assets/js/tw-config.js"></script>
+    <script src="<?= assetUrl('js/tw-config.js') ?>"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-    <link rel="stylesheet" href="/assets/css/app.css">
+    <link rel="stylesheet" href="<?= assetUrl('css/app.css') ?>">
     <script>try { if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}</script>
 </head>
 <body class="antialiased min-h-screen flex flex-col">

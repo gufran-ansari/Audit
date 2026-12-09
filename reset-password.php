@@ -90,7 +90,7 @@ $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
     </main>
 </div>
 <?php if ($user): ?>
-<script src="/assets/js/ui.js"></script>
+<script src="<?= assetUrl('js/ui.js') ?>"></script>
 <script>
 (function () {
     var pw = document.getElementById('password');

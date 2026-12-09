@@ -45,6 +45,17 @@ function baseUrl($path = '') {
 }
 
 /**
+ * URL of a file in /assets with a version stamp (its modification time), so browsers
+ * fetch the new file after every deploy instead of a week-old cached copy.
+ */
+function assetUrl(string $path): string {
+    $path = ltrim(preg_replace('#^/?assets/#', '', $path), '/');
+    $file = __DIR__ . '/../../assets/' . $path;
+    $v = is_file($file) ? filemtime($file) : 0;
+    return '/assets/' . $path . ($v ? '?v=' . $v : '');
+}
+
+/**
  * Get asset URL
  */
 function asset($path) {

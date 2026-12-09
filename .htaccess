@@ -58,6 +58,11 @@ RewriteRule ^report/([a-z0-9-]+)/export/?$ routes/report-export.php?slug=$1 [END
 # ==============================================
 # PAGE URLS: every page address ends with "/"
 # ==============================================
+# Old relative links ("project.php?uuid=..." clicked on /projects/) resolve to
+# /projects/project.php: send them to the root file, then the rules below tidy the URL.
+RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+RewriteRule ^.+/((dashboard|projects|project|report|users|settings|security|profile|login|forgot-password|reset-password|upgrade)\.php)$ /$1 [R=301,L,QSA]
+
 # Old .php addresses -> new URLs (GET/HEAD only, so form posts are untouched).
 # THE_REQUEST is the browser's original request line, so internal rewrites
 # below never loop back into these redirects.

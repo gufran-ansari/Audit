@@ -19,7 +19,7 @@ $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
     try { if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}
 </script>
 <script src="https://cdn.tailwindcss.com"></script>
-<script src="/assets/js/tw-config.js"></script>
+<script src="<?= assetUrl('js/tw-config.js') ?>"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-<link rel="stylesheet" href="/assets/css/styles.css">
-<link rel="stylesheet" href="/assets/css/app.css">
+<link rel="stylesheet" href="<?= assetUrl('css/styles.css') ?>">
+<link rel="stylesheet" href="<?= assetUrl('css/app.css') ?>">

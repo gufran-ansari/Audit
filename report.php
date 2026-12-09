@@ -68,9 +68,9 @@ $modulesJson = json_encode($modules, JSON_HEX_TAG | JSON_HEX_AMP);
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400;500;600;700&display=swap">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="/assets/js/tw-config.js"></script>
+    <script src="<?= assetUrl('js/tw-config.js') ?>"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-    <link rel="stylesheet" href="/assets/css/app.css">
+    <link rel="stylesheet" href="<?= assetUrl('css/app.css') ?>">
     <style>
         /* Status badges (rendered by report.js) */
         .s-badge { display:inline-flex; align-items:center; gap:3px; padding:2px 10px; border-radius:9999px; font-size:11px; font-weight:600; white-space:nowrap; }
@@ -417,9 +417,9 @@ $modulesJson = json_encode($modules, JSON_HEX_TAG | JSON_HEX_AMP);
             healthScore: <?= json_encode($summary['health_score'] ?? 0) ?>
         };
     </script>
-    <script src="/assets/js/ui.js"></script>
-    <script src="/assets/js/report.js"></script>
-    <script src="/assets/js/report-export.js"></script>
+    <script src="<?= assetUrl('js/ui.js') ?>"></script>
+    <script src="<?= assetUrl('js/report.js') ?>"></script>
+    <script src="<?= assetUrl('js/report-export.js') ?>"></script>
     <?php if ($isOwner): ?>
     <script>
     // Owner-only: lock button toggles public/private without reloading
