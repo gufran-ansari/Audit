@@ -637,9 +637,9 @@ async function loadJobStatusPanel() {
                     if (job.status === 'completed') result = `${Number(job.success_count || 0).toLocaleString()} ok · ${Number(job.failed_count || 0).toLocaleString()} with errors`;
                     if (job.status === 'failed') result = `<span class="text-red-700" data-tip="${escapeHtmlAttr(job.error_message || 'Error')}">${escapeHtmlAttr((job.error_message || 'Error').slice(0, 60))}</span>`;
                     let action = '';
-                    if (running) action = `<button onclick="pauseJob(${Number(job.id)})" class="btn btn-ghost !py-1 !px-2 !text-xs">Pause</button>`;
-                    if (job.status === 'queued') action = `<button onclick="cancelJob(${Number(job.id)})" class="btn btn-ghost !py-1 !px-2 !text-xs">Cancel</button>`;
-                    if (job.status === 'interrupted' || job.status === 'paused') action = `<button onclick="resumeJob(${Number(job.id)})" class="btn btn-ghost !py-1 !px-2 !text-xs">Resume</button>`;
+                    if (running) action = `<button onclick="pauseJob(${Number(job.id)})" class="write-only btn btn-ghost !py-1 !px-2 !text-xs">Pause</button>`;
+                    if (job.status === 'queued') action = `<button onclick="cancelJob(${Number(job.id)})" class="write-only btn btn-ghost !py-1 !px-2 !text-xs">Cancel</button>`;
+                    if (job.status === 'interrupted' || job.status === 'paused') action = `<button onclick="resumeJob(${Number(job.id)})" class="write-only btn btn-ghost !py-1 !px-2 !text-xs">Resume</button>`;
                     return `<tr class="border-b border-gray-100 last:border-0">
                         <td class="py-2.5 pr-3 whitespace-nowrap">${running ? '<span class="bg-ring inline-block align-middle mr-1.5" aria-hidden="true"></span>' : ''}${getJobStatusBadge(job.status)}</td>
                         <td class="py-2.5 pr-3 text-gray-700">${escapeHtmlAttr(checks)}</td>
@@ -830,7 +830,7 @@ async function loadRetryInfo() {
         if (info.has_resumable_jobs) {
             html += `<div class="flex items-center gap-2">
                 <span class="text-xs text-orange-600"><i class="bi bi-exclamation-triangle mr-1"></i>${info.resumable_count} interrupted job(s)</span>
-                <button onclick="resumeAllJobs()" class="text-xs px-2 py-1 bg-orange-100 hover:bg-orange-200 text-orange-700 rounded transition-colors">
+                <button onclick="resumeAllJobs()" class="write-only text-xs px-2 py-1 bg-orange-100 hover:bg-orange-200 text-orange-700 rounded transition-colors">
                     <i class="bi bi-play-circle mr-1"></i>Resume all
                 </button>
             </div>`;
@@ -839,7 +839,7 @@ async function loadRetryInfo() {
         if (info.has_retryable_pages) {
             html += `<div class="flex items-center gap-2">
                 <span class="text-xs text-red-600"><i class="bi bi-arrow-repeat mr-1"></i>${info.retryable_count} page(s) need retry</span>
-                <button onclick="retryFailedPages()" class="text-xs px-2 py-1 bg-red-100 hover:bg-red-200 text-red-700 rounded transition-colors">
+                <button onclick="retryFailedPages()" class="write-only text-xs px-2 py-1 bg-red-100 hover:bg-red-200 text-red-700 rounded transition-colors">
                     <i class="bi bi-arrow-clockwise mr-1"></i>Retry failed
                 </button>
             </div>`;

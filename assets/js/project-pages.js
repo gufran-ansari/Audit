@@ -178,7 +178,7 @@ function renderPages(pages, pagination) {
     
     pagesTableBody.innerHTML = pages.map(page => `
         <tr class="hover:bg-gray-50">
-            <td class="px-4 py-3">
+            <td class="write-only px-4 py-3">
                 <input type="checkbox" class="page-checkbox" data-page-id="${page.id}" />
             </td>
             <td class="px-3 py-3 min-w-[18rem] max-w-[28rem]">
@@ -524,8 +524,8 @@ function renderPageExtraDetails(detail) {
     }
     html += '</div>';
 
-    // ── Manual Overrides ──
-    html += '<div class="border-t border-gray-200 pt-4">';
+    // ── Manual Overrides ── (hidden when the project is inactive and read-only)
+    html += '<div class="write-only border-t border-gray-200 pt-4">';
     html += '<div class="flex items-center justify-between mb-3">';
     html += '<h4 class="text-sm font-semibold text-gray-800"><i class="bi bi-pencil-square mr-1"></i>Manual overrides</h4>';
     html += '</div>';

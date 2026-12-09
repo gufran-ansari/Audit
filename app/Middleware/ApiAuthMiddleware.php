@@ -57,6 +57,14 @@ class ApiAuthMiddleware
             $this->validateCsrf();
         }
 
+        // Inactive projects are read-only: assigned users can look, but not change anything
+        if ($this->isMutatingRequest() && $this->authService->check()) {
+            $authz = \App\Services\AuthorizationService::getInstance();
+            if (!$authz->bypassesInactiveLock() && $authz->inactiveProjectForRequest() !== null) {
+                $this->logAndFail(403, 'authz_denied', 'This project is inactive. You can view it, but changes are turned off until a Super Admin activates it.');
+            }
+        }
+
         return true;
     }
 

@@ -19,7 +19,7 @@ class ReportRepository
     public function findBySlug(string $slug): ?array
     {
         $result = $this->db->query(
-            "SELECT r.*, p.project_name, p.primary_domain, p.uuid as project_uuid
+            "SELECT r.*, p.project_name, p.primary_domain, p.uuid as project_uuid, p.project_status
              FROM reports r
              INNER JOIN projects p ON p.id = r.project_id
              WHERE r.report_slug = :slug LIMIT 1",

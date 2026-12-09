@@ -84,6 +84,12 @@ class ReportService
         if (!$report) {
             return null;
         }
+
+        // An inactive project's report link stops working for everyone but a Super Admin
+        if (($report['project_status'] ?? 'active') !== 'active'
+            && !$this->authorizationService->bypassesInactiveLock()) {
+            return null;
+        }
         
         // If public, allow access
         if ($report['visibility'] === 'public') {

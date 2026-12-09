@@ -34,9 +34,8 @@ $projectService = new ProjectService();
 $project = $projectService->getProjectByUuid($uuid);
 
 if (!$project) {
-    flash('error', 'Project not found or access denied');
-    redirect('/projects/');
-    exit;
+    // Same answer whether it doesn't exist or isn't shared, so project links can't be probed
+    renderNotFound('Project not found', "This project doesn't exist, or it isn't shared with you. Check the link, or open it from your projects list.");
 }
 
 // Generate CSRF token for AJAX requests
@@ -47,6 +46,9 @@ $sitemapService = new SitemapService();
 $sitemapStats = $sitemapService->getSitemapStats($project['id']);
 
 $isSuper = ($currentUser['role'] ?? '') === 'super_admin';
+// Inactive projects are read-only for assigned users (the API refuses changes too)
+$isInactive = ($project['project_status'] ?? 'active') !== 'active';
+$readOnly = $isInactive && !$isSuper;
 $members = (new \App\Services\ProjectAssignmentService())->getProjectUsers((int) $project['id']);
 $st = $project['stats'];
 $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
@@ -54,13 +56,13 @@ $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 $pageTitle = $project['project_name'];
 $activeNav = 'projects';
 $breadcrumbs = [['Home', '/dashboard/'], [$isSuper ? 'Projects' : 'My projects', '/projects/'], [$project['project_name'], null]];
-$pageActions = '<button type="button" onclick="openProjectReport(this)" class="btn btn-ghost mr-2"><i class="bi bi-file-earmark-text"></i><span class="hidden sm:inline">Client report</span></button>';
+$pageActions = $readOnly ? '' : '<button type="button" onclick="openProjectReport(this)" class="btn btn-ghost mr-2"><i class="bi bi-file-earmark-text"></i><span class="hidden sm:inline">Client report</span></button>';
 $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', 'assets/js/project-audits.js', 'assets/js/overrides.js'];
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head><?php require __DIR__ . '/templates/layout/head.php'; ?></head>
-<body class="antialiased overflow-hidden <?= $isSuper ? 'role-super' : 'role-user' ?>">
+<body class="antialiased overflow-hidden <?= $isSuper ? 'role-super' : 'role-user' ?><?= $readOnly ? ' is-readonly' : '' ?>">
 <?php require __DIR__ . '/templates/layout/app-start.php'; ?>
 
 <div class="w-full">
@@ -76,6 +78,21 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                         <button type="button" id="liveJobPause" class="btn btn-ghost !py-1 !px-2 !text-xs ml-auto">Pause</button>
                     </div>
                 </div>
+
+                <?php if ($isInactive): ?>
+                <div id="inactiveBanner" class="inactive-banner mb-5" role="status">
+                    <i class="bi bi-pause-circle text-lg" aria-hidden="true"></i>
+                    <div class="flex-1 min-w-0">
+                        <p class="font-semibold">This project is inactive</p>
+                        <p class="text-sm mt-0.5"><?= $isSuper
+                            ? 'Assigned users can view it, but they can\'t run audits, change anything or open its report link.'
+                            : 'You can view its results, but audits, changes and the report link are turned off until a Super Admin activates it.' ?></p>
+                    </div>
+                    <?php if ($isSuper): ?>
+                    <button type="button" id="activateProjectBtn" class="btn btn-primary !py-2 !px-4 !text-xs"><i class="bi bi-toggle-on"></i>Activate project</button>
+                    <?php endif; ?>
+                </div>
+                <?php endif; ?>
 
                 <!-- Project header -->
 <?php
@@ -241,7 +258,7 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                         </div>
                         
                         <!-- Audit Module Controls -->
-                        <div class="px-6 py-4 bg-white border-b border-gray-200">
+                        <div class="write-only px-6 py-4 bg-white border-b border-gray-200">
                             <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                                 <div class="flex flex-wrap items-center gap-4">
                                     <label class="flex items-center gap-2 cursor-pointer">
@@ -377,7 +394,7 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                             <table class="url-table w-full min-w-[64rem]">
                                 <thead>
                                     <tr>
-                                        <th scope="col" class="px-4 py-3 text-left">
+                                        <th scope="col" class="write-only px-4 py-3 text-left">
                                             <input type="checkbox" id="selectAllPages" aria-label="Select all pages on this page" />
                                         </th>
                                         <th scope="col" class="px-3 py-3 text-left">Page</th>
@@ -535,8 +552,24 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
         // Project data
         const projectId = <?= (int) $project['id'] ?>;
         const projectUuid = <?= json_encode($project['uuid']) ?>;
-        window.APP = { isSuperAdmin: <?= $isSuper ? 'true' : 'false' ?> };
+        window.APP = { isSuperAdmin: <?= $isSuper ? 'true' : 'false' ?>, readOnly: <?= $readOnly ? 'true' : 'false' ?> };
     </script>
+    <?php if ($isSuper && $isInactive): ?>
+    <script>
+        document.getElementById('activateProjectBtn').addEventListener('click', function () {
+            var btn = this;
+            UI.busy(btn, true, 'Activating…');
+            UI.api('/api/projects', { action: 'set_status', project_id: projectId, status: 'active' }, 'POST').then(function (res) {
+                UI.busy(btn, false);
+                if (!res.success) { UI.toast(res.error || 'Could not activate the project', 'error'); return; }
+                var banner = document.getElementById('inactiveBanner');
+                banner.style.transition = 'opacity 200ms'; banner.style.opacity = '0';
+                setTimeout(function () { banner.remove(); }, 200);
+                UI.toast('Project activated', 'success');
+            });
+        });
+    </script>
+    <?php endif; ?>
 <?php require __DIR__ . '/templates/layout/app-end.php'; ?>
     <script>
         // Initialize the Manual Override system for this project (loads override

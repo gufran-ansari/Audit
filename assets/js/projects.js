@@ -195,7 +195,7 @@ function renderProjectCard(project) {
                     ${isSuper ? ` · <i class="bi bi-people"></i> ${Number(project.member_count || 0)}` : ''}
                 </p>
                 <div class="flex gap-1.5 flex-shrink-0">
-                    <button onclick="viewReport(${Number(project.id)}, this)" class="btn btn-ghost !px-2.5 !py-1.5 !text-xs" title="Open client report"><i class="bi bi-file-earmark-text"></i>Report</button>
+                    ${inactive && !isSuper ? '' : `<button onclick="viewReport(${Number(project.id)}, this)" class="btn btn-ghost !px-2.5 !py-1.5 !text-xs" title="Open client report"><i class="bi bi-file-earmark-text"></i>Report</button>`}
                     <a href="/project/${encodeURIComponent(project.uuid)}/" class="btn btn-primary !px-2.5 !py-1.5 !text-xs">Open</a>
                 </div>
             </div>

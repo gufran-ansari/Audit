@@ -510,6 +510,55 @@ class AuthorizationService
     }
 
     /**
+     * Super Admins can still work on (and activate) inactive projects; nobody else can.
+     */
+    public function bypassesInactiveLock(): bool
+    {
+        return $this->isSuperAdmin();
+    }
+
+    /**
+     * Whether a project is inactive (stored as 'archived'). Unknown projects count as active
+     * so the normal "not found / no access" checks answer instead.
+     */
+    public function isProjectInactive(int $projectId): bool
+    {
+        $row = $this->db->query("SELECT project_status FROM projects WHERE id = :id LIMIT 1", ['id' => $projectId]);
+        return $row && ($row[0]['project_status'] ?? 'active') !== 'active';
+    }
+
+    /**
+     * For a request that changes data: the inactive project it targets, if any.
+     * Looks at every id a controller may act on (project, page, sitemap, job, keyword search).
+     */
+    public function inactiveProjectForRequest(): ?int
+    {
+        $ids = [];
+        if ($v = (int) input('project_id')) $ids[] = $v;
+        if ($uuid = input('uuid')) {
+            $row = $this->db->query("SELECT id FROM projects WHERE uuid = :uuid LIMIT 1", ['uuid' => (string) $uuid]);
+            if ($row) $ids[] = (int) $row[0]['id'];
+        }
+        $byResource = ['page_id' => 'page', 'sitemap_id' => 'sitemap', 'job_id' => 'job', 'search_id' => 'word_search'];
+        foreach ($byResource as $param => $type) {
+            if ($v = (int) input($param)) {
+                $pid = $this->getProjectIdForResource($type, $v);
+                if ($pid) $ids[] = $pid;
+            }
+        }
+        $pageIds = input('page_ids');
+        if (is_string($pageIds)) $pageIds = json_decode($pageIds, true) ?: explode(',', $pageIds);
+        if (is_array($pageIds) && $pageIds) {
+            $pid = $this->getProjectIdForResource('page', (int) reset($pageIds));
+            if ($pid) $ids[] = $pid;
+        }
+        foreach (array_unique($ids) as $pid) {
+            if ($this->isProjectInactive($pid)) return $pid;
+        }
+        return null;
+    }
+
+    /**
      * Get project ID for a resource (for access checks)
      * 
      * @param string $resourceType 'page'|'sitemap'|'job'|'audit_run'|'override'|'report'
