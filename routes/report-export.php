@@ -47,59 +47,95 @@ switch ($format) {
 }
 
 /**
- * Export audit results as CSV.
+ * Export audit results as CSV: one row per page, worst-first friendly.
+ *
+ * Columns: #, URL, Path, Overall, Issues, one column per check, What to fix,
+ * Last audited. Status words match the report page.
  */
 function exportCsv(array $data, array $report): void
 {
-    $projectName = preg_replace('/[^a-z0-9-]/i', '-', $report['project_name']);
-    $filename = $projectName . '-audit-' . date('Y-m-d') . '.csv';
+    $projectName = trim(preg_replace('/[^a-z0-9]+/i', '-', $report['project_name']), '-') ?: 'project';
+    $filename = strtolower($projectName) . '-seo-audit-' . date('Y-m-d') . '.csv';
 
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="' . $filename . '"');
     header('Cache-Control: no-cache, no-store, must-revalidate');
 
+    $checks = [
+        'h1' => 'H1',
+        'meta' => 'Meta',
+        'noindex' => 'Indexing',
+        'faq' => 'FAQ schema',
+        'lorem' => 'Placeholder text',
+        'staging' => 'Staging links',
+        'word' => 'Keywords',
+    ];
+    $rank = ['ERROR' => 4, 'FAIL' => 3, 'WARNING' => 2, 'PASS' => 1];
+
     $output = fopen('php://output', 'w');
+    fwrite($output, "\xEF\xBB\xBF"); // UTF-8 BOM so Excel reads accents correctly
 
-    // UTF-8 BOM for Excel compatibility
-    fwrite($output, "\xEF\xBB\xBF");
+    fputcsv($output, array_merge(
+        ['#', 'URL', 'Path', 'Overall', 'Issues'],
+        array_values($checks),
+        ['H1 text', 'Page title', 'What to fix', 'Last audited']
+    ));
 
-    // Header row
-    fputcsv($output, [
-        'URL',
-        'H1 Status',
-        'Meta Status',
-        'Noindex Status',
-        'FAQ Status',
-        'Lorem Status',
-        'Staging Status',
-        'Word Occurrence Status',
-        'Last Audited'
-    ]);
+    foreach (($data['pages'] ?? []) as $i => $page) {
+        $url = (string) ($page['original_url'] ?? '');
+        $path = (string) (parse_url($url, PHP_URL_PATH) ?: '/');
+        if ($q = parse_url($url, PHP_URL_QUERY)) {
+            $path .= '?' . $q;
+        }
 
-    // Data rows
-    $pages = $data['pages'] ?? [];
-    foreach ($pages as $page) {
-        fputcsv($output, [
-            csvSafe($page['original_url'] ?? ''),
-            formatStatus($page['h1_status'] ?? null),
-            formatStatus($page['meta_status'] ?? null),
-            formatStatus($page['noindex_status'] ?? null),
-            formatStatus($page['faq_status'] ?? null),
-            formatStatus($page['lorem_status'] ?? null),
-            formatStatus($page['staging_status'] ?? null),
-            formatStatus($page['word_status'] ?? null),
-            $page['last_audited'] ?? ''
-        ]);
+        $worst = null;
+        $issues = 0;
+        $statuses = [];
+        $problems = [];
+        foreach ($checks as $key => $label) {
+            $status = $page[$key . '_status'] ?? null;
+            $statuses[] = formatStatus($status);
+            if ($status && ($worst === null || ($rank[$status] ?? 0) > ($rank[$worst] ?? 0))) {
+                $worst = $status;
+            }
+            if ($status && $status !== 'PASS') {
+                $issues++;
+                $value = trim(preg_replace('/\s+/', ' ', (string) ($page[$key . '_value'] ?? '')));
+                if (strlen($value) > 160) {
+                    $value = substr($value, 0, 157) . '...';
+                }
+                $problems[] = $label . ': ' . formatStatus($status) . ($value !== '' ? ' (' . $value . ')' : '');
+            }
+        }
+
+        $audited = $page['last_audited'] ?? '';
+        fputcsv($output, array_merge(
+            [$i + 1, csvSafe($url), csvSafe($path), formatStatus($worst), $worst ? $issues : ''],
+            $statuses,
+            [csvSafe(cleanText($page['h1_value'] ?? '')), csvSafe(cleanText($page['meta_value'] ?? '')),
+             csvSafe(implode('; ', $problems)), $audited ? date('Y-m-d H:i', strtotime($audited)) : '']
+        ));
     }
 
     fclose($output);
     exit;
 }
 
+/** One-line text for a cell. */
+function cleanText($value): string
+{
+    return trim(preg_replace('/\s+/', ' ', (string) $value));
+}
+
+/** Status words as the report page shows them. */
 function formatStatus(?string $status): string
 {
-    if (!$status) return 'Not Audited';
-    return ucfirst(strtolower($status));
+    return [
+        'PASS' => 'Pass',
+        'WARNING' => 'Warning',
+        'FAIL' => 'Fail',
+        'ERROR' => "Couldn't check",
+    ][$status ?? ''] ?? 'Not audited';
 }
 
 /**
