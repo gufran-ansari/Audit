@@ -63,7 +63,7 @@ $modulesJson = json_encode($modules, JSON_HEX_TAG | JSON_HEX_AMP);
     <meta name="robots" content="noindex, nofollow">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400;500;600;700&display=swap">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <script>
@@ -74,14 +74,18 @@ $modulesJson = json_encode($modules, JSON_HEX_TAG | JSON_HEX_AMP);
                         brand: { 50:'#eef2ff',100:'#e0e7ff',500:'#6366f1',600:'#4f46e5',700:'#4338ca',800:'#3730a3' }
                     },
                     fontFamily: {
-                        sans: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],
-                        mono: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif']
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        display: ['"Bricolage Grotesque"', 'Inter', 'system-ui', 'sans-serif'],
+                        mono: ['Inter', 'system-ui', 'sans-serif']
                     }
                 }
             }
         }
     </script>
     <style>
+        /* Headings: Bricolage Grotesque; body: Inter (matches the app) */
+        h1, h2, h3, h4 { font-family: "Bricolage Grotesque", Inter, system-ui, sans-serif; letter-spacing: -0.02em; }
+
         /* Status badge system — unified across all modules */
         .s-badge { display:inline-flex; align-items:center; gap:3px; padding:2px 10px; border-radius:9999px; font-size:11px; font-weight:600; white-space:nowrap; }
         .s-pass { color:#15803d; background:#f0fdf4; border:1px solid #bbf7d0; }

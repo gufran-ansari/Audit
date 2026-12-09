@@ -10,25 +10,25 @@
    ============================================ */
 :root {
     /* Brand */
-    --brand-50: #eef2ff;
-    --brand-100: #e0e7ff;
-    --brand-200: #c7d2fe;
-    --brand-500: #6366f1;
-    --brand-600: #4f46e5;
-    --brand-700: #4338ca;
-    --brand-800: #3730a3;
+    --brand-50: #f2fbf8;
+    --brand-100: #dcf3ec;
+    --brand-200: #b8e6d8;
+    --brand-500: #2E6B5C;
+    --brand-600: #134e4a;
+    --brand-700: #0e3b38;
+    --brand-800: #0b2f2d;
 
     /* Neutral */
-    --gray-50: #f9fafb;
-    --gray-100: #f3f4f6;
-    --gray-200: #e5e7eb;
-    --gray-300: #d1d5db;
-    --gray-400: #9ca3af;
-    --gray-500: #6b7280;
-    --gray-600: #4b5563;
-    --gray-700: #374151;
-    --gray-800: #1f2937;
-    --gray-900: #111827;
+    --gray-50: #FAFAFA;
+    --gray-100: #F4F4F5;
+    --gray-200: #E4E4E7;
+    --gray-300: #D4D4D8;
+    --gray-400: #A1A1AA;
+    --gray-500: #71717A;
+    --gray-600: #52525B;
+    --gray-700: #3F3F46;
+    --gray-800: #27272A;
+    --gray-900: #18181B;
 
     /* Status */
     --success-bg: #d1fae5; --success-text: #065f46; --success-border: #a7f3d0;
@@ -88,7 +88,7 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 body {
-    font-family: "Bricolage Grotesque", system-ui, sans-serif;
+    font-family: Inter, system-ui, sans-serif;
     background-color: var(--surface-secondary);
     color: var(--text-primary);
     line-height: 1.5;
@@ -118,7 +118,7 @@ body {
     color: var(--text-primary);
 }
 .nav-item.active {
-    background: linear-gradient(135deg, var(--brand-600), #7c3aed);
+    background: linear-gradient(135deg, var(--brand-600), var(--brand-700));
     color: #ffffff;
 }
 .nav-item.active i { color: #ffffff; }
@@ -162,7 +162,7 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 .btn-primary:hover {
     opacity: 0.92;
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+    box-shadow: 0 4px 14px rgba(19, 78, 74, 0.16);
 }
 .btn-primary:active { transform: translateY(0); }
 
@@ -251,7 +251,7 @@ textarea, select) {
 }
 :where(input, textarea, select):focus {
     border-color: var(--brand-500);
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    box-shadow: 0 0 0 3px rgba(19, 78, 74, 0.2);
     outline: none;
 }
 input::placeholder, textarea::placeholder { color: var(--text-muted); }
@@ -313,7 +313,7 @@ table tbody td { padding: 0.75rem 1rem; font-size: 0.875rem; border-bottom: 1px 
 /* ============================================
    GRADIENTS
    ============================================ */
-.gradient-primary { background: linear-gradient(135deg, var(--brand-600), #7c3aed); }
+.gradient-primary { background: linear-gradient(135deg, var(--brand-600), var(--brand-700)); }
 .gradient-success { background: linear-gradient(135deg, #10b981, #059669); }
 .gradient-warning { background: linear-gradient(135deg, #f59e0b, #d97706); }
 .gradient-danger { background: linear-gradient(135deg, #ef4444, #dc2626); }

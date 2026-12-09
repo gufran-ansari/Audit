@@ -92,11 +92,11 @@ class PasswordResetService
     private function html(array $user, string $intro, string $url, string $appName): string
     {
         $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
-        return '<div style="font-family:'Bricolage Grotesque',Arial,sans-serif;font-size:15px;color:#0E1B2C;max-width:520px">'
+        return '<div style="font-family:Inter,Arial,sans-serif;font-size:15px;color:#18181B;max-width:520px">'
             . '<p>Hi ' . $e($user['name']) . ',</p><p>' . $e($intro) . '</p>'
             . '<p>Username: <strong>' . $e($user['username']) . '</strong></p>'
-            . '<p><a href="' . $e($url) . '" style="display:inline-block;background:#2D4BE0;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">Set a new password</a></p>'
-            . '<p style="color:#5B6676;font-size:13px">The link works once and expires in 1 hour. If you didn\'t ask for this, ignore this email.</p>'
-            . '<p style="color:#5B6676;font-size:13px">— ' . $e($appName) . '</p></div>';
+            . '<p><a href="' . $e($url) . '" style="display:inline-block;background:#134e4a;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none">Set a new password</a></p>'
+            . '<p style="color:#71717A;font-size:13px">The link works once and expires in 1 hour. If you didn\'t ask for this, ignore this email.</p>'
+            . '<p style="color:#71717A;font-size:13px">— ' . $e($appName) . '</p></div>';
     }
 }

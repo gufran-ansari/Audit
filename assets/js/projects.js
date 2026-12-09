@@ -152,7 +152,7 @@ function renderProjects(projects) {
             </div>` : '';
 
         return `
-        <article class="sheet flex flex-col hover:border-gray-300 dark:hover:border-gray-700 transition-colors ${archived ? 'opacity-75' : ''}">
+        <article class="sheet card-hover flex flex-col ${archived ? 'opacity-75' : ''}">
             <div class="p-5 flex-1">
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">

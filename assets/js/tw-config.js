@@ -1,46 +1,48 @@
 /**
- * Tailwind (CDN) theme for Audit withGufran.
+ * Tailwind (CDN) theme for Audit withGufran, following the gufran-portfolio
+ * design system.
  *
- * The app's markup, including HTML built in JS, uses Tailwind's indigo,
- * purple and gray utilities. Remapping those scales here re-skins every
- * screen from one place:
- *   indigo -> Cobalt (actions)   purple -> deep Cobalt   gray -> cool neutrals
+ * Markup (including HTML built in JS) uses Tailwind's indigo, purple and gray
+ * utilities. Remapping those scales here re-skins every screen at once:
+ *   indigo / brand / purple -> portfolio teal (#134e4a, mint #f2fbf8)
+ *   gray / slate            -> zinc neutrals
+ * Fonts: Inter for body text, Bricolage Grotesque for headings (font-display).
  * Load immediately after the Tailwind CDN script.
  */
 (function () {
-    var cobalt = {
-        50: '#EEF1FD', 100: '#DDE3FB', 200: '#BCC7F7', 300: '#93A4F1', 400: '#6178EA',
-        500: '#3F5CE5', 600: '#2D4BE0', 700: '#233BB8', 800: '#1C2F8F', 900: '#16246B', 950: '#0F1949'
+    var teal = {
+        50: '#f2fbf8', 100: '#dcf3ec', 200: '#b8e6d8', 300: '#86cfba', 400: '#4ea993',
+        500: '#2E6B5C', 600: '#134e4a', 700: '#0e3b38', 800: '#0b2f2d', 900: '#082523', 950: '#041514'
     };
-    var neutral = {
-        50: '#F6F7F9', 100: '#EEF1F4', 200: '#DDE2E9', 300: '#C5CCD6', 400: '#97A1AF',
-        500: '#6B7686', 600: '#4D5868', 700: '#364152', 800: '#1F2A3A', 900: '#0E1B2C', 950: '#08111D'
+    var zinc = {
+        50: '#FAFAFA', 100: '#F4F4F5', 200: '#E4E4E7', 300: '#D4D4D8', 400: '#A1A1AA',
+        500: '#71717A', 600: '#52525B', 700: '#3F3F46', 800: '#27272A', 900: '#18181B', 950: '#09090B'
     };
+    var body = ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'];
     window.tailwind = window.tailwind || {};
     window.tailwind.config = {
         darkMode: 'class',
         theme: {
             extend: {
                 colors: {
-                    indigo: cobalt,
-                    brand: cobalt,
-                    purple: { 50: '#EEF0FA', 100: '#DCE0F4', 200: '#B8C0E8', 300: '#8E9AD7', 400: '#6573C2', 500: '#3E4FAE', 600: '#1C2F8F', 700: '#172672', 800: '#121D57', 900: '#0E1640' },
-                    gray: neutral,
-                    slate: neutral,
-                    ink: '#0E1B2C',
-                    paper: '#F2F4F7',
-                    rule: '#DDE2E9',
-                    highlighter: '#FFE45C',
+                    indigo: teal,
+                    brand: teal,
+                    purple: teal,
+                    gray: zinc,
+                    slate: zinc,
+                    ink: '#18181B',
+                    paper: '#fdfdfd',
+                    rule: '#E4E4E7',
+                    accent: teal,
                     // Semantic scales used by the security dashboard
                     danger: { 50: '#fef2f2', 100: '#fee2e2', 200: '#fecaca', 300: '#fca5a5', 400: '#f87171', 500: '#ef4444', 600: '#dc2626', 700: '#b91c1c', 800: '#991b1b' },
                     warning: { 50: '#fffbeb', 100: '#fef3c7', 200: '#fde68a', 300: '#fcd34d', 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706', 700: '#b45309', 800: '#92400e' },
                     success: { 50: '#f0fdf4', 100: '#dcfce7', 200: '#bbf7d0', 300: '#86efac', 400: '#4ade80', 500: '#22c55e', 600: '#16a34a', 700: '#15803d', 800: '#166534' }
                 },
                 fontFamily: {
-                    sans: ['"Bricolage Grotesque"', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
-                    display: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],
-                    // One typeface everywhere: font-mono classes also use Bricolage
-                    mono: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif']
+                    sans: body,
+                    display: ['"Bricolage Grotesque"', 'Inter', 'system-ui', 'sans-serif'],
+                    mono: body // no monospace face in the app
                 }
             }
         }

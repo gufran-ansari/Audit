@@ -257,9 +257,9 @@
         }
 
         var dark = document.documentElement.classList.contains('dark');
-        var tick = dark ? '#8592A3' : '#6B7686';
-        var grid = dark ? 'rgba(255,255,255,0.06)' : 'rgba(14,27,44,0.06)';
-        var line = dark ? '#93A4F1' : '#2D4BE0';
+        var tick = dark ? '#8A9593' : '#71717A';
+        var grid = dark ? 'rgba(255,255,255,0.06)' : 'rgba(24,24,27,0.06)';
+        var line = dark ? '#5EB8A2' : '#134e4a';
 
         new Chart(ctx, {
             type: 'line',
@@ -269,7 +269,7 @@
                     label: 'Security events',
                     data: data,
                     borderColor: line,
-                    backgroundColor: dark ? 'rgba(147,164,241,0.12)' : 'rgba(45,75,224,0.08)',
+                    backgroundColor: dark ? 'rgba(94,184,162,0.12)' : 'rgba(19,78,74,0.08)',
                     fill: true,
                     tension: 0.3,
                     pointRadius: 3,
@@ -281,8 +281,8 @@
                 maintainAspectRatio: false,
                 plugins: { legend: { display: false } },
                 scales: {
-                    x: { grid: { display: false }, border: { color: grid }, ticks: { color: tick, maxTicksLimit: 12, font: { size: 10, family: 'Bricolage Grotesque' } } },
-                    y: { beginAtZero: true, grid: { color: grid }, border: { color: grid }, ticks: { color: tick, precision: 0, font: { size: 10, family: 'Bricolage Grotesque' } } }
+                    x: { grid: { display: false }, border: { color: grid }, ticks: { color: tick, maxTicksLimit: 12, font: { size: 10, family: 'Inter' } } },
+                    y: { beginAtZero: true, grid: { color: grid }, border: { color: grid }, ticks: { color: tick, precision: 0, font: { size: 10, family: 'Inter' } } }
                 },
                 interaction: { intersect: false, mode: 'index' }
             }
