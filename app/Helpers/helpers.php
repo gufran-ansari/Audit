@@ -18,6 +18,18 @@ function sanitize($data) {
 /**
  * Redirect to URL
  */
+/**
+ * Show the 404 page and stop (for records that don't exist, or aren't shared with this user)
+ */
+function renderNotFound(?string $title = null, ?string $message = null): void {
+    http_response_code(404);
+    $errorCode = 404;
+    $errorTitle = $title;
+    $errorMessage = $message;
+    require __DIR__ . '/../../resources/views/errors/error.php';
+    exit;
+}
+
 function redirect($url, $statusCode = 302) {
     header("Location: $url", true, $statusCode);
     exit;

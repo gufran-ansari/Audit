@@ -6,6 +6,11 @@ RewriteEngine On
 DirectoryIndex index.php
 
 # ==============================================
+# ERRORS: every missing address shows the app's 404 page
+# ==============================================
+ErrorDocument 404 /404.php
+
+# ==============================================
 # SEO: Prevent indexing of the entire application
 # ==============================================
 <IfModule mod_headers.c>
@@ -82,6 +87,15 @@ RewriteRule ^report/([a-z0-9-]+)/$ report.php?slug=$1 [END,QSA]
 # API ROUTES (authenticated)
 # ==============================================
 RewriteRule ^api/(.*)$ api.php?route=$1 [END,QSA]
+
+# ==============================================
+# 404: anything else that isn't a real file or folder
+# ==============================================
+# (ErrorDocument covers most hosts; this also catches LiteSpeed setups that
+# hand unknown paths to index.php)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ 404.php [END]
 
 # ==============================================
 # PERFORMANCE: Compression & Caching
