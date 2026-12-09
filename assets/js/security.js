@@ -24,11 +24,11 @@
     };
 
     const EVENT_TYPES = [
-        { key: 'auth_failed', label: 'Failed Authentication', severity: 'high' },
-        { key: 'csrf_failed', label: 'CSRF Failure', severity: 'high' },
-        { key: 'authz_denied', label: 'Authorization Denied', severity: 'medium' },
-        { key: 'suspicious_activity', label: 'Suspicious Activity', severity: 'high' },
-        { key: 'alert_fired', label: 'Alert Fired', severity: 'high' }
+        { key: 'auth_failed', label: 'Failed sign-in', severity: 'high' },
+        { key: 'csrf_failed', label: 'Rejected form (CSRF)', severity: 'high' },
+        { key: 'authz_denied', label: 'Access denied', severity: 'medium' },
+        { key: 'suspicious_activity', label: 'Suspicious activity', severity: 'high' },
+        { key: 'alert_fired', label: 'Alert sent', severity: 'high' }
     ];
 
     // --- Public API ---
@@ -52,33 +52,25 @@
 
         var html = '<div class="space-y-6">';
 
-        // Header
-        html += '<div class="flex items-center justify-between">';
-        html += '<div><h2 class="text-2xl font-bold text-gray-800">Security Monitoring</h2>';
-        html += '<p class="text-sm text-gray-500 mt-1">Monitor security events, configure alerts, and manage integrations</p></div>';
-        html += '<div class="flex gap-2">';
-        html += '<button id="refreshBtn" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition"><i class="bi bi-arrow-clockwise mr-1.5"></i>Refresh</button>';
-        html += '</div></div>';
-
-        // Tab navigation
-        html += '<div class="border-b border-gray-200">';
-        html += '<nav class="flex gap-1 overflow-x-auto" id="securityTabs">';
+        // Tabs + refresh (page title lives in the top bar)
+        html += '<div class="flex items-end gap-3">';
+        html += '<nav class="tabs flex-1" role="tablist" aria-label="Security sections" id="securityTabs">';
         var tabs = [
             { key: 'overview', label: 'Overview', icon: 'bi-graph-up' },
             { key: 'events', label: 'Events', icon: 'bi-list-ul' },
             { key: 'anomalies', label: 'Anomalies', icon: 'bi-exclamation-triangle' },
-            { key: 'thresholds', label: 'Alert Thresholds', icon: 'bi-sliders' },
+            { key: 'thresholds', label: 'Alert thresholds', icon: 'bi-sliders' },
             { key: 'notifications', label: 'Notifications', icon: 'bi-bell' },
-            { key: 'siem', label: 'SIEM Integration', icon: 'bi-hdd-network' }
+            { key: 'siem', label: 'SIEM', icon: 'bi-hdd-network' }
         ];
         for (var i = 0; i < tabs.length; i++) {
             var t = tabs[i];
-            var isActive = i === 0 ? ' border-brand-600 text-brand-600' : ' border-transparent text-gray-500 hover:text-gray-700';
-            html += '<button class="security-tab whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 transition' + isActive + '" data-tab="' + t.key + '">';
-            html += '<i class="bi ' + t.icon + ' mr-1.5"></i>' + t.label;
-            html += '</button>';
+            html += '<button class="tab security-tab" role="tab" aria-selected="' + (i === 0) + '" data-tab="' + t.key + '">';
+            html += '<i class="bi ' + t.icon + '"></i>' + t.label + '</button>';
         }
-        html += '</nav></div>';
+        html += '</nav>';
+        html += '<button id="refreshBtn" class="btn btn-ghost !py-1.5 mb-1.5"><i class="bi bi-arrow-clockwise"></i>Refresh</button>';
+        html += '</div>';
 
         // Content area
         html += '<div id="securityContent" class="min-h-[400px]"><div class="text-center py-12 text-gray-400"><i class="bi bi-arrow-repeat animate-spin text-2xl"></i></div></div>';
@@ -89,12 +81,10 @@
         // Bind tab clicks
         container.querySelectorAll('.security-tab').forEach(function (tab) {
             tab.addEventListener('click', function () {
+                var clicked = this;
                 container.querySelectorAll('.security-tab').forEach(function (t) {
-                    t.classList.remove('border-brand-600', 'text-brand-600');
-                    t.classList.add('border-transparent', 'text-gray-500');
+                    t.setAttribute('aria-selected', String(t === clicked));
                 });
-                this.classList.remove('border-transparent', 'text-gray-500');
-                this.classList.add('border-brand-600', 'text-brand-600');
                 loadTabContent(this.dataset.tab);
             });
         });
@@ -103,7 +93,7 @@
         var refreshBtn = document.getElementById('refreshBtn');
         if (refreshBtn) {
             refreshBtn.addEventListener('click', function () {
-                var activeTab = container.querySelector('.security-tab.border-brand-600');
+                var activeTab = container.querySelector('.security-tab[aria-selected="true"]');
                 if (activeTab) loadTabContent(activeTab.dataset.tab);
             });
         }
@@ -162,25 +152,25 @@
         var html = '<div class="space-y-6">';
 
         // Summary cards
-        html += '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">';
-        html += statCard('Total Events (24h)', total, 'bi-activity', 'brand');
-        html += statCard('High Severity', bySeverity.high || 0, 'bi-exclamation-octagon', 'danger');
-        html += statCard('Medium Severity', bySeverity.medium || 0, 'bi-exclamation-triangle', 'warning');
-        html += statCard('Low Severity', bySeverity.low || 0, 'bi-info-circle', 'success');
-        html += '</div>';
+        html += '<dl class="sheet grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-gray-200">';
+        html += statCard('Events, last 24h', total, '');
+        html += statCard('High severity', bySeverity.high || 0, (bySeverity.high || 0) ? 'text-red-700' : '');
+        html += statCard('Medium severity', bySeverity.medium || 0, (bySeverity.medium || 0) ? 'text-amber-700' : '');
+        html += statCard('Low severity', bySeverity.low || 0, '');
+        html += '</dl>';
 
         // Charts row
         html += '<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">';
         
         // Timeline chart
-        html += '<div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">';
-        html += '<h3 class="text-sm font-semibold text-gray-800 mb-3"><i class="bi bi-graph-up mr-1.5 text-brand-600"></i>Event Timeline (24h)</h3>';
+        html += '<div class="sheet p-5">';
+        html += '<h3 class="text-sm font-semibold text-gray-800 mb-3"><i class="bi bi-graph-up mr-1.5 text-brand-600"></i>Events per hour, last 24h</h3>';
         html += '<div class="h-64"><canvas id="timelineChart"></canvas></div>';
         html += '</div>';
 
         // Event types breakdown
-        html += '<div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">';
-        html += '<h3 class="text-sm font-semibold text-gray-800 mb-3"><i class="bi bi-pie-chart mr-1.5 text-brand-600"></i>Events by Type</h3>';
+        html += '<div class="sheet p-5">';
+        html += '<h3 class="text-sm font-semibold text-gray-800 mb-3"><i class="bi bi-pie-chart mr-1.5 text-brand-600"></i>Events by type</h3>';
         html += '<div class="space-y-3" id="eventTypesList">';
         if (byType.length === 0) {
             html += '<p class="text-sm text-gray-400 text-center py-4">No security events in the last 24 hours.</p>';
@@ -188,7 +178,7 @@
             for (var i = 0; i < byType.length; i++) {
                 var bt = byType[i];
                 var severity = SEVERITY_COLORS[inferSeverity(bt.action)] || 'gray';
-                var label = bt.action.replace('security.', '').replace(/_/g, ' ').replace(/\b\w/g, function(l){return l.toUpperCase();});
+                var label = eventLabel(bt.action);
                 html += '<div class="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">';
                 html += '<div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-' + severity + '-500"></span><span class="text-sm font-medium text-gray-700">' + label + '</span></div>';
                 html += '<span class="text-sm font-semibold text-gray-800">' + bt.cnt + '</span>';
@@ -201,8 +191,8 @@
         html += '</div>';
 
         // Top IPs
-        html += '<div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">';
-        html += '<h3 class="text-sm font-semibold text-gray-800 mb-3"><i class="bi bi-geo-alt mr-1.5 text-brand-600"></i>Top Source IPs</h3>';
+        html += '<div class="sheet p-5">';
+        html += '<h3 class="text-sm font-semibold text-gray-800 mb-3"><i class="bi bi-geo-alt mr-1.5 text-brand-600"></i>Top source IPs</h3>';
         if (topIps.length === 0) {
             html += '<p class="text-sm text-gray-400">No data available.</p>';
         } else {
@@ -225,19 +215,19 @@
         renderTimelineChart(timeline);
     }
 
-    function statCard(label, value, icon, color) {
-        var colors = {
-            brand: 'bg-brand-50 text-brand-700 border-brand-200',
-            danger: 'bg-danger-50 text-danger-700 border-danger-200',
-            warning: 'bg-warning-50 text-warning-700 border-warning-200',
-            success: 'bg-success-50 text-success-700 border-success-200'
-        };
-        return '<div class="bg-white rounded-xl border ' + colors[color] + ' shadow-sm p-5">' +
-            '<div class="flex items-start justify-between">' +
-            '<div><p class="text-xs font-medium text-gray-500 uppercase tracking-wide">' + label + '</p>' +
-            '<p class="text-3xl font-bold ' + colors[color].replace('bg-', 'text-').replace('border-', '') + ' mt-1">' + value + '</p></div>' +
-            '<div class="w-10 h-10 ' + colors[color] + ' rounded-lg flex items-center justify-center"><i class="bi ' + icon + ' text-xl"></i></div>' +
-            '</div></div>';
+    // "security.auth_failed" -> "Failed sign-in" (falls back to sentence case)
+    function eventLabel(action) {
+        var key = String(action || '').replace('security.', '');
+        var known = { auth_failed: 'Failed sign-in', csrf_failed: 'Rejected form (CSRF)', authz_denied: 'Access denied',
+                      suspicious_activity: 'Suspicious activity', alert_fired: 'Alert sent' };
+        if (known[key]) return known[key];
+        var s = key.replace(/_/g, ' ');
+        return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+
+    function statCard(label, value, tone) {
+        return '<div class="px-5 py-4"><dt class="eyebrow">' + label + '</dt>' +
+            '<dd class="font-display font-bold text-[2rem] leading-none mt-2 ' + (tone || '') + '">' + Number(value || 0).toLocaleString() + '</dd></div>';
     }
 
     function inferSeverity(action) {
@@ -260,20 +250,26 @@
             labels.push(label);
             
             // Find matching data
-            var hourKey = d.toISOString().slice(0, 13) + ':00';
+            // Server buckets look like "2026-12-06 09:00" (UTC)
+            var hourKey = d.toISOString().slice(0, 13).replace('T', ' ') + ':00';
             var found = timelineData.find(function(t) { return t.hour === hourKey; });
-            data.push(found ? parseInt(t.cnt) : 0);
+            data.push(found ? parseInt(found.cnt, 10) : 0);
         }
+
+        var dark = document.documentElement.classList.contains('dark');
+        var tick = dark ? '#8592A3' : '#6B7686';
+        var grid = dark ? 'rgba(255,255,255,0.06)' : 'rgba(14,27,44,0.06)';
+        var line = dark ? '#93A4F1' : '#2D4BE0';
 
         new Chart(ctx, {
             type: 'line',
             data: {
                 labels: labels,
                 datasets: [{
-                    label: 'Security Events',
+                    label: 'Security events',
                     data: data,
-                    borderColor: '#6366f1',
-                    backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                    borderColor: line,
+                    backgroundColor: dark ? 'rgba(147,164,241,0.12)' : 'rgba(45,75,224,0.08)',
                     fill: true,
                     tension: 0.3,
                     pointRadius: 3,
@@ -285,8 +281,8 @@
                 maintainAspectRatio: false,
                 plugins: { legend: { display: false } },
                 scales: {
-                    x: { grid: { display: false }, ticks: { maxTicksLimit: 12, font: { size: 10 } } },
-                    y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { stepSize: 1, font: { size: 10 } } }
+                    x: { grid: { display: false }, border: { color: grid }, ticks: { color: tick, maxTicksLimit: 12, font: { size: 10, family: 'IBM Plex Mono' } } },
+                    y: { beginAtZero: true, grid: { color: grid }, border: { color: grid }, ticks: { color: tick, precision: 0, font: { size: 10, family: 'IBM Plex Mono' } } }
                 },
                 interaction: { intersect: false, mode: 'index' }
             }
@@ -298,13 +294,13 @@
         var html = '<div class="space-y-4">';
         
         // Filters
-        html += '<div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">';
+        html += '<div class="sheet p-4">';
         html += '<h3 class="text-sm font-semibold text-gray-800 mb-3">Filters</h3>';
         html += '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">';
         
-        html += '<div><label class="block text-xs font-medium text-gray-500 mb-1">Event Type</label>';
+        html += '<div><label class="block text-xs font-medium text-gray-500 mb-1">Event type</label>';
         html += '<select id="filterEventType" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500">';
-        html += '<option value="">All Types</option>';
+        html += '<option value="">All types</option>';
         for (var i = 0; i < EVENT_TYPES.length; i++) {
             html += '<option value="' + EVENT_TYPES[i].key + '">' + EVENT_TYPES[i].label + '</option>';
         }
@@ -312,7 +308,7 @@
 
         html += '<div><label class="block text-xs font-medium text-gray-500 mb-1">Severity</label>';
         html += '<select id="filterSeverity" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500">';
-        html += '<option value="">All Severities</option>';
+        html += '<option value="">All severities</option>';
         html += '<option value="high">High</option>';
         html += '<option value="medium">Medium</option>';
         html += '<option value="low">Low</option>';
@@ -321,23 +317,23 @@
         html += '<div><label class="block text-xs font-medium text-gray-500 mb-1">Source IP</label>';
         html += '<input type="text" id="filterIp" placeholder="e.g. 192.168.1.1" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500"></div>';
 
-        html += '<div><label class="block text-xs font-medium text-gray-500 mb-1">Date From</label>';
+        html += '<div><label class="block text-xs font-medium text-gray-500 mb-1">Date from</label>';
         html += '<input type="date" id="filterDateFrom" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500"></div>';
 
-        html += '<div><label class="block text-xs font-medium text-gray-500 mb-1">Date To</label>';
+        html += '<div><label class="block text-xs font-medium text-gray-500 mb-1">Date to</label>';
         html += '<input type="date" id="filterDateTo" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500"></div>';
 
         html += '</div>';
         html += '<div class="flex gap-2 pt-2">';
-        html += '<button id="applyFiltersBtn" class="px-4 py-2 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700 transition"><i class="bi bi-funnel mr-1"></i>Apply Filters</button>';
-        html += '<button id="clearFiltersBtn" class="px-4 py-2 text-sm font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition"><i class="bi bi-x-circle mr-1"></i>Clear</button>';
+        html += '<button id="applyFiltersBtn" class="btn btn-primary"><i class="bi bi-funnel mr-1"></i>Apply filters</button>';
+        html += '<button id="clearFiltersBtn" class="btn btn-ghost"><i class="bi bi-x-circle mr-1"></i>Clear</button>';
         html += '</div>';
         html += '</div>';
 
         // Events table
-        html += '<div class="bg-white rounded-xl border border-gray-200 shadow-sm">';
+        html += '<div class="sheet">';
         html += '<div class="px-5 py-4 border-b border-gray-200 flex items-center justify-between">';
-        html += '<h3 class="text-sm font-semibold text-gray-800">Security Events</h3>';
+        html += '<h3 class="text-sm font-semibold text-gray-800">Security events</h3>';
         html += '<span id="eventsCount" class="text-xs text-gray-500"></span>';
         html += '</div>';
         html += '<div class="overflow-x-auto">';
@@ -431,7 +427,7 @@
                 
                 html += '<tr class="hover:bg-gray-50">';
                 html += '<td class="px-4 py-3 text-sm text-gray-600">' + escHtml(e.created_at) + '</td>';
-                html += '<td class="px-4 py-3"><span class="px-2 py-0.5 text-xs font-medium bg-gray-100 text-gray-700 rounded">' + escHtml(e.action.replace('security.', '').replace(/_/g, ' ')) + '</span></td>';
+                html += '<td class="px-4 py-3"><span class="px-2 py-0.5 text-xs font-medium bg-gray-100 text-gray-700 rounded">' + escHtml(eventLabel(e.action)) + '</span></td>';
                 html += '<td class="px-4 py-3"><span class="px-2 py-0.5 text-xs font-medium bg-' + SEVERITY_COLORS[severity] + '-100 text-' + SEVERITY_COLORS[severity] + '-700 rounded">' + severity.toUpperCase() + '</span></td>';
                 html += '<td class="px-4 py-3"><code class="text-sm text-gray-700 bg-gray-50 px-2 py-0.5 rounded">' + escHtml(ip) + '</code></td>';
                 html += '<td class="px-4 py-3 text-sm text-gray-700">' + user + '</td>';
@@ -521,7 +517,7 @@
         var html = '<div class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50" id="eventDetailModal">';
         html += '<div class="bg-white rounded-xl shadow-xl max-w-3xl w-full mx-4 max-h-[80vh] overflow-y-auto">';
         html += '<div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">';
-        html += '<h3 class="text-lg font-semibold text-gray-800">Event Details</h3>';
+        html += '<h3 class="text-lg font-semibold text-gray-800">Event details</h3>';
         html += '<button class="text-gray-400 hover:text-gray-600" onclick="closeEventDetailModal()"><i class="bi bi-x-lg text-xl"></i></button>';
         html += '</div>';
         html += '<div class="p-6 space-y-4">';
@@ -529,7 +525,7 @@
         // Basic info
         html += '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">';
         html += detailRow('Event ID', event.id);
-        html += detailRow('Type', escHtml(event.action.replace('security.', '').replace(/_/g, ' ')));
+        html += detailRow('Type', escHtml(eventLabel(event.action)));
         html += detailRow('Severity', '<span class="px-2 py-0.5 text-xs font-medium bg-' + SEVERITY_COLORS[inferSeverityFromMeta(event)] + '-100 text-' + SEVERITY_COLORS[inferSeverityFromMeta(event)] + '-700 rounded">' + inferSeverityFromMeta(event).toUpperCase() + '</span>');
         html += detailRow('Timestamp', escHtml(event.created_at));
         html += detailRow('Source IP', '<code>' + escHtml((meta.ip || 'unknown').replace(/"/g, '')) + '</code>');
@@ -547,7 +543,7 @@
 
         // Metadata
         html += '<div>';
-        html += '<label class="block text-xs font-medium text-gray-500 mb-1">Full Metadata</label>';
+        html += '<label class="block text-xs font-medium text-gray-500 mb-1">Full metadata</label>';
         html += '<pre class="bg-gray-50 p-3 rounded text-xs overflow-auto max-h-64"><code>' + escHtml(JSON.stringify(meta, null, 2)) + '</code></pre>';
         html += '</div>';
 
@@ -569,7 +565,7 @@
     function loadAnomaliesTab(content) {
         var html = '<div class="space-y-4">';
         html += '<div class="flex items-center justify-between">';
-        html += '<h3 class="text-sm font-semibold text-gray-800">Anomaly Detection</h3>';
+        html += '<h3 class="text-sm font-semibold text-gray-800">Anomaly detection</h3>';
         html += '<div class="flex gap-2">';
         html += '<label class="text-sm text-gray-500">Lookback: </label>';
         html += '<select id="anomalyLookback" class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500">';
@@ -579,10 +575,10 @@
         html += '<option value="1800">30 minutes</option>';
         html += '<option value="3600">1 hour</option>';
         html += '</select>';
-        html += '<button id="refreshAnomaliesBtn" class="px-3 py-1.5 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700"><i class="bi bi-arrow-clockwise mr-1"></i>Check Now</button>';
+        html += '<button id="refreshAnomaliesBtn" class="px-3 py-1.5 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700"><i class="bi bi-arrow-clockwise mr-1"></i>Check now</button>';
         html += '</div></div>';
 
-        html += '<div id="anomaliesContainer" class="bg-white rounded-xl border border-gray-200 shadow-sm">';
+        html += '<div id="anomaliesContainer" class="sheet">';
         html += '<div class="p-5 text-center text-gray-400"><i class="bi bi-arrow-repeat animate-spin text-2xl"></i></div>';
         html += '</div>';
         html += '</div>';
@@ -622,7 +618,7 @@
             var a = anomalies[i];
             var sev = a.severity || 'medium';
             var sevColor = SEVERITY_COLORS[sev] || 'warning';
-            var typeLabel = a.type === 'anomaly_detected' ? 'Threshold Violation' : 'Request Frequency Anomaly';
+            var typeLabel = a.type === 'anomaly_detected' ? 'Threshold violation' : 'Request frequency anomaly';
             
             html += '<div class="p-5 border-l-4 border-' + sevColor + '-500 bg-' + sevColor + '-50">';
             html += '<div class="flex items-start justify-between gap-4">';
@@ -644,7 +640,7 @@
             html += '</div>';
             
             if (a.sample_events && a.sample_events.length) {
-                html += '<details class="mt-2"><summary class="text-xs text-gray-500 cursor-pointer">Sample Events</summary>';
+                html += '<details class="mt-2"><summary class="text-xs text-gray-500 cursor-pointer">Sample events</summary>';
                 html += '<pre class="bg-gray-100 p-2 mt-1 rounded text-[10px] overflow-auto max-h-32"><code>' + escHtml(JSON.stringify(a.sample_events, null, 2)) + '</code></pre>';
                 html += '</details>';
             }
@@ -669,8 +665,8 @@
     function renderThresholdsTab(content, thresholds) {
         var html = '<div class="space-y-4">';
         
-        html += '<div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">';
-        html += '<h3 class="text-sm font-semibold text-gray-800 mb-4">Alert Thresholds</h3>';
+        html += '<div class="sheet p-5">';
+        html += '<h3 class="text-sm font-semibold text-gray-800 mb-4">Alert thresholds</h3>';
         html += '<p class="text-xs text-gray-500 mb-4">Configure when alerts should fire for each security event type. Changes take effect immediately.</p>';
 
         for (var key in thresholds) {
@@ -688,7 +684,7 @@
             html += '</div>';
             
             html += '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">';
-            html += '<div><label class="block text-xs font-medium text-gray-500 mb-1">Max Events</label>';
+            html += '<div><label class="block text-xs font-medium text-gray-500 mb-1">Max events</label>';
             html += '<input type="number" class="threshold-input w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500" data-field="max_events" value="' + t.max_events + '" min="1"></div>';
             html += '<div><label class="block text-xs font-medium text-gray-500 mb-1">Window (seconds)</label>';
             html += '<input type="number" class="threshold-input w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500" data-field="window_seconds" value="' + t.window_seconds + '" min="60"></div>';
@@ -702,7 +698,7 @@
             html += '<option value="medium" ' + (t.severity === 'medium' ? 'selected' : '') + '>Medium</option>';
             html += '<option value="low" ' + (t.severity === 'low' ? 'selected' : '') + '>Low</option>';
             html += '</select>';
-            html += '<button class="save-threshold-btn px-4 py-2 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700 transition" data-event-type="' + key + '">Save</button>';
+            html += '<button class="save-threshold-btn btn btn-primary" data-event-type="' + key + '">Save</button>';
             html += '</div>';
             html += '</div>';
         }
@@ -766,8 +762,8 @@
         var html = '<div class="space-y-6">';
 
         // Email notifications
-        html += '<div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">';
-        html += '<h3 class="text-sm font-semibold text-gray-800 mb-3 flex items-center gap-2"><i class="bi bi-envelope text-brand-600"></i>Email Notifications</h3>';
+        html += '<div class="sheet p-5">';
+        html += '<h3 class="text-sm font-semibold text-gray-800 mb-3 flex items-center gap-2"><i class="bi bi-envelope text-brand-600"></i>Email notifications</h3>';
         html += '<p class="text-xs text-gray-500 mb-4">Comma-separated email addresses to receive security alerts.</p>';
         html += '<div class="mb-4">';
         html += '<label class="block text-xs font-medium text-gray-500 mb-1">Recipients</label>';
@@ -775,14 +771,14 @@
         html += '<p class="text-xs text-gray-400 mt-1">Leave empty to disable email notifications.</p>';
         html += '</div>';
         html += '<div class="flex gap-2">';
-        html += '<button id="saveEmailBtn" class="px-4 py-2 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700 transition">Save Email Settings</button>';
-        html += '<button id="testEmailBtn" class="px-4 py-2 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition"><i class="bi bi-send mr-1"></i>Send Test Email</button>';
+        html += '<button id="saveEmailBtn" class="btn btn-primary">Save email settings</button>';
+        html += '<button id="testEmailBtn" class="btn btn-ghost"><i class="bi bi-send mr-1"></i>Send test email</button>';
         html += '</div>';
         html += '</div>';
 
         // Webhook notifications
-        html += '<div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">';
-        html += '<h3 class="text-sm font-semibold text-gray-800 mb-3 flex items-center gap-2"><i class="bi bi-webhook text-brand-600"></i>Webhook Notifications</h3>';
+        html += '<div class="sheet p-5">';
+        html += '<h3 class="text-sm font-semibold text-gray-800 mb-3 flex items-center gap-2"><i class="bi bi-webhook text-brand-600"></i>Webhook notifications</h3>';
         html += '<p class="text-xs text-gray-500 mb-4">Comma-separated HTTPS webhook URLs to receive security alerts (POST with JSON payload). Internal IPs and localhost are blocked.</p>';
         html += '<div class="mb-4">';
         html += '<label class="block text-xs font-medium text-gray-500 mb-1">Webhook URLs</label>';
@@ -790,8 +786,8 @@
         html += '<p class="text-xs text-gray-400 mt-1">Must use HTTPS. Private IPs (10.x, 172.16-31.x, 192.168.x, localhost) are blocked for security.</p>';
         html += '</div>';
         html += '<div class="flex gap-2">';
-        html += '<button id="saveWebhookBtn" class="px-4 py-2 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700 transition">Save Webhook Settings</button>';
-        html += '<button id="testWebhookBtn" class="px-4 py-2 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition"><i class="bi bi-send mr-1"></i>Send Test Webhook</button>';
+        html += '<button id="saveWebhookBtn" class="btn btn-primary">Save webhook settings</button>';
+        html += '<button id="testWebhookBtn" class="btn btn-ghost"><i class="bi bi-send mr-1"></i>Send test webhook</button>';
         html += '</div>';
         html += '</div>';
 
@@ -850,7 +846,7 @@
 
         var html = '<div class="space-y-6">';
 
-        html += '<div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">';
+        html += '<div class="sheet p-5">';
         html += '<h3 class="text-sm font-semibold text-gray-800 mb-3 flex items-center gap-2"><i class="bi bi-hdd-network text-brand-600"></i>SIEM Integration</h3>';
         html += '<p class="text-xs text-gray-500 mb-4">Forward all security events to an external SIEM system (Splunk, Elastic, Datadog, custom, etc.) via HTTPS webhook.</p>';
         
@@ -861,7 +857,7 @@
         html += '</div>';
 
         html += '<div class="mb-4 p-4 bg-gray-50 rounded-lg">';
-        html += '<h4 class="text-xs font-semibold text-gray-700 mb-2">Payload Format</h4>';
+        html += '<h4 class="text-xs font-semibold text-gray-700 mb-2">Payload format</h4>';
         html += '<pre class="bg-white p-3 rounded text-[10px] overflow-auto"><code>' + escHtml(JSON.stringify({
             timestamp: '2026-01-15T10:30:00+00:00',
             source: 'audit-withgufran',
@@ -878,8 +874,8 @@
         html += '</div>';
 
         html += '<div class="flex gap-2">';
-        html += '<button id="saveSiemBtn" class="px-4 py-2 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700 transition">Save SIEM Settings</button>';
-        html += '<button id="testSiemBtn" class="px-4 py-2 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition"><i class="bi bi-send mr-1"></i>Send Test Event</button>';
+        html += '<button id="saveSiemBtn" class="btn btn-primary">Save SIEM settings</button>';
+        html += '<button id="testSiemBtn" class="btn btn-ghost"><i class="bi bi-send mr-1"></i>Send test event</button>';
         html += '</div>';
         html += '</div>';
 

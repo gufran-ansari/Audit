@@ -100,12 +100,12 @@ function renderSitemaps(sitemaps) {
                     </div>
                     <div class="flex items-center gap-2">
                         ${sitemap.status !== 'validated' ? `
-                            <button onclick="revalidateSitemap(${sitemap.id})" class="super-only px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" title="Re-validate">
+                            <button onclick="revalidateSitemap(${sitemap.id})" class="super-only btn btn-ghost" title="Re-validate">
                                 <i class="bi bi-arrow-clockwise"></i>
                             </button>
                         ` : ''}
                         ${sitemap.status === 'validated' && sitemap.total_urls === 0 ? `
-                            <button onclick="importUrls(${sitemap.id})" class="super-only px-3 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700" title="Import URLs">
+                            <button onclick="importUrls(${sitemap.id})" class="super-only btn btn-primary" title="Import URLs">
                                 <i class="bi bi-download"></i>
                             </button>
                         ` : ''}
@@ -420,8 +420,8 @@ function getStatusBadge(status) {
 function getTypeBadge(type) {
     const badges = {
         'sitemap': '<span class="text-xs px-2 py-1 bg-blue-100 text-blue-700 rounded">Sitemap</span>',
-        'sitemap_index': '<span class="text-xs px-2 py-1 bg-purple-100 text-purple-700 rounded">Sitemap Index</span>',
-        'nested_sitemap': '<span class="text-xs px-2 py-1 bg-indigo-100 text-indigo-700 rounded">Nested Sitemap</span>'
+        'sitemap_index': '<span class="text-xs px-2 py-1 bg-purple-100 text-purple-700 rounded">Sitemap index</span>',
+        'nested_sitemap': '<span class="text-xs px-2 py-1 bg-indigo-100 text-indigo-700 rounded">Nested sitemap</span>'
     };
     return badges[type] || badges.sitemap;
 }

@@ -165,7 +165,7 @@ function renderProjects(projects) {
                 </div>
 
                 <div class="flex items-baseline justify-between mt-5">
-                    <p><span class="font-display text-2xl font-bold tabular-nums">${Number(st.total_urls || 0).toLocaleString()}</span> <span class="text-xs text-gray-500">URLs</span></p>
+                    <p><span class="font-display text-2xl font-bold">${Number(st.total_urls || 0).toLocaleString()}</span> <span class="text-xs text-gray-500">URLs</span></p>
                     ${getStatusBadge(project.project_status)}
                 </div>
 

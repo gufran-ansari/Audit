@@ -67,10 +67,10 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                 <!-- Project header -->
                 <section class="flex flex-col xl:flex-row xl:items-stretch gap-5 mb-6">
                     <dl class="sheet flex-1 grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-gray-200 dark:divide-gray-800">
-                        <div class="px-5 py-4"><dt class="eyebrow">URLs</dt><dd class="font-display font-bold text-[2rem] leading-none mt-2 tabular-nums"><?= number_format((int) $st['total_urls']) ?></dd></div>
-                        <div class="px-5 py-4"><dt class="eyebrow">Passing</dt><dd class="font-display font-bold text-[2rem] leading-none mt-2 tabular-nums text-green-700 dark:text-green-400"><?= number_format((int) $st['passed']) ?></dd></div>
-                        <div class="px-5 py-4"><dt class="eyebrow">Warnings</dt><dd class="font-display font-bold text-[2rem] leading-none mt-2 tabular-nums text-amber-700 dark:text-amber-400"><?= number_format((int) $st['warnings']) ?></dd></div>
-                        <div class="px-5 py-4"><dt class="eyebrow">Failing</dt><dd class="font-display font-bold text-[2rem] leading-none mt-2 tabular-nums text-red-700 dark:text-red-400"><?= number_format((int) $st['failed']) ?></dd></div>
+                        <div class="px-5 py-4"><dt class="eyebrow">URLs</dt><dd class="font-display font-bold text-[2rem] leading-none mt-2"><?= number_format((int) $st['total_urls']) ?></dd></div>
+                        <div class="px-5 py-4"><dt class="eyebrow">Passing</dt><dd class="font-display font-bold text-[2rem] leading-none mt-2 text-green-700 dark:text-green-400"><?= number_format((int) $st['passed']) ?></dd></div>
+                        <div class="px-5 py-4"><dt class="eyebrow">Warnings</dt><dd class="font-display font-bold text-[2rem] leading-none mt-2 text-amber-700 dark:text-amber-400"><?= number_format((int) $st['warnings']) ?></dd></div>
+                        <div class="px-5 py-4"><dt class="eyebrow">Failing</dt><dd class="font-display font-bold text-[2rem] leading-none mt-2 text-red-700 dark:text-red-400"><?= number_format((int) $st['failed']) ?></dd></div>
                     </dl>
                     <aside class="sheet xl:w-80 px-5 py-4 flex flex-col" aria-label="Who can see this project">
                         <div class="flex items-center justify-between">
@@ -120,11 +120,11 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                                 <div class="flex gap-2 super-only">
                                     <button id="discoverSitemapsBtn" class="btn btn-primary">
                                         <i class="bi bi-search mr-2"></i>
-                                        Auto-Discover
+                                        Find sitemaps
                                     </button>
                                     <button id="addSitemapBtn" class="btn btn-ghost">
                                         <i class="bi bi-plus-lg mr-2"></i>
-                                        Add Manually
+                                        Add sitemap URL
                                     </button>
                                 </div>
                             </div>
@@ -136,7 +136,7 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                             <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
                                 <div class="text-center">
                                     <p class="text-2xl font-bold text-gray-800"><?= $sitemapStats['total_sitemaps'] ?></p>
-                                    <p class="text-xs text-gray-600 mt-1">Total Sitemaps</p>
+                                    <p class="text-xs text-gray-600 mt-1">Total sitemaps</p>
                                 </div>
                                 <div class="text-center">
                                     <p class="text-2xl font-bold text-green-600"><?= $sitemapStats['validated'] ?></p>
@@ -175,11 +175,11 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                                 <div class="inline-flex items-center justify-center w-16 h-16 bg-gray-100 rounded-full mb-3">
                                     <i class="bi bi-diagram-3 text-3xl text-gray-400"></i>
                                 </div>
-                                <h5 class="text-base font-semibold text-gray-800 mb-2">No Sitemaps Yet</h5>
-                                <p class="text-sm text-gray-600 mb-4">Discover sitemaps automatically or add them manually</p>
+                                <h5 class="text-base font-semibold text-gray-800 mb-2">No sitemaps yet</h5>
+                                <p class="text-sm text-gray-600 mb-4">Find them on the site automatically, or add a sitemap URL yourself.</p>
                                 <button onclick="document.getElementById('discoverSitemapsBtn').click()" class="btn btn-primary super-only">
                                     <i class="bi bi-search mr-2"></i>
-                                    Discover Sitemaps
+                                    Find sitemaps
                                 </button>
                             </div>
                         </div>
@@ -192,7 +192,7 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                             <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                                 <div>
                                     <h2 class="text-lg font-bold">Pages &amp; URLs</h2>
-                                    <p class="text-sm text-gray-600 mt-1">All URLs imported from sitemaps</p>
+                                    <p class="text-sm text-gray-600 mt-1">Every URL imported from this project's sitemaps.</p>
                                 </div>
                                 <div class="flex flex-wrap items-center gap-2">
                                     <!-- Search -->
@@ -200,7 +200,7 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                                         <input 
                                             type="text" 
                                             id="pagesSearchInput" 
-                                            placeholder="Search URLs..." 
+                                            placeholder="Search URLs" 
                                             class="pl-10 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 w-64"
                                         >
                                         <i class="bi bi-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
@@ -208,24 +208,24 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                                     
                                     <!-- Sitemap Filter -->
                                     <select id="sitemapFilterSelect" class="px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                                        <option value="">All Sitemaps</option>
+                                        <option value="">All sitemaps</option>
                                         <!-- Will be populated dynamically -->
                                     </select>
                                     
                                     <!-- Status Filter -->
                                     <select id="urlStatusFilterSelect" class="px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                                        <option value="">All Statuses</option>
+                                        <option value="">Any status</option>
                                         <option value="active">Active</option>
                                         <option value="disabled">Disabled</option>
                                         <option value="removed">Removed</option>
-                                        <option value="pending_audit">Pending Audit</option>
+                                        <option value="pending_audit">Waiting for audit</option>
                                     </select>
                                     
                                     <!-- Word Occurrence Filter -->
                                     <select id="wordResultFilterSelect" class="px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                                        <option value="">All Word Results</option>
-                                        <option value="found">Keyword Found</option>
-                                        <option value="missing">Keyword Missing</option>
+                                        <option value="">Any keyword result</option>
+                                        <option value="found">Keyword found</option>
+                                        <option value="missing">Keyword missing</option>
                                     </select>
                                 </div>
                             </div>
@@ -281,26 +281,23 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                                         <input type="checkbox" id="wordAuditCheckbox" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
                                         <span class="text-sm font-medium text-gray-700">
                                             <i class="bi bi-search mr-1"></i>
-                                            Word Occurrence
+                                            Keywords
                                         </span>
                                     </label>
                                 </div>
-                                <button id="runAuditsBtn" class="btn btn-primary">
-                                    <i class="bi bi-play-circle mr-2"></i>
-                                    Run Selected Audits
+                                <div class="flex flex-wrap gap-2 flex-shrink-0">
+                                <button id="runAuditsBtn" class="btn btn-primary whitespace-nowrap">
+                                    <i class="bi bi-play-fill"></i>Audit all pages
                                 </button>
-                                <button id="runSelectedPagesBtn" class="btn btn-ghost">
-                                    <i class="bi bi-check2-square mr-2"></i>
-                                    Run Selected Pages
+                                <button id="runSelectedPagesBtn" class="btn btn-ghost whitespace-nowrap">
+                                    <i class="bi bi-check2-square"></i>Audit ticked pages
                                 </button>
+                                </div>
                             </div>
 
                             <!-- Word Occurrence Keyword Input -->
                             <div id="wordOccurrenceInputArea" class="mt-4 pt-4 border-t border-gray-100 hidden">
-                                <label class="block text-sm font-semibold text-gray-700 mb-2">
-                                    <i class="bi bi-search mr-1"></i>
-                                    Word Occurrence Keywords
-                                </label>
+                                <label for="wordKeywordInput" class="block text-sm font-semibold text-gray-700 mb-2">Keywords to count</label>
                                 <div class="flex flex-col sm:flex-row gap-2">
                                     <input
                                         type="text"
@@ -310,7 +307,7 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                                     >
                                 </div>
                                 <p class="text-xs text-gray-500 mt-1">
-                                    Enter a single keyword, a phrase, or multiple comma-separated keywords. Required when Word Occurrence is selected.
+                                    One keyword, a phrase, or several separated by commas.
                                 </p>
                                 <!-- Search History / Suggestions -->
                                 <div id="wordSearchHistory" class="mt-2 flex flex-wrap gap-2"></div>
@@ -320,9 +317,7 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                         <!-- Job Status Panel -->
                         <div id="jobStatusWrapper" class="px-6 py-3 bg-white border-b border-gray-200">
                             <div class="flex items-center justify-between mb-2">
-                                <h5 class="text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                                    <i class="bi bi-lightning mr-1"></i>Background Jobs
-                                </h5>
+                                <h3 class="eyebrow">Audit jobs</h3>
                                 <button onclick="loadJobStatusPanel()" class="text-xs text-gray-400 hover:text-indigo-600" title="Refresh">
                                     <i class="bi bi-arrow-clockwise"></i>
                                 </button>
@@ -358,37 +353,37 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                         
                         <!-- URLs Table -->
                         <div class="overflow-x-auto">
-                            <table class="w-full">
+                            <table class="w-full min-w-[64rem]">
                                 <thead class="bg-gray-50 border-b border-gray-200">
                                     <tr>
                                         <th class="px-4 py-3 text-left">
                                             <input type="checkbox" id="selectAllPages" />
                                         </th>
-                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        <th class="px-3 py-3 text-left eyebrow font-normal">
                                             URL
                                         </th>
-                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        <th class="px-3 py-3 text-left eyebrow font-normal">
                                             H1
                                         </th>
-                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        <th class="px-3 py-3 text-left eyebrow font-normal">
                                             Meta
                                         </th>
-                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        <th class="px-3 py-3 text-left eyebrow font-normal">
                                             Noindex
                                         </th>
-                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        <th class="px-3 py-3 text-left eyebrow font-normal">
                                             FAQ
                                         </th>
-                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        <th class="px-3 py-3 text-left eyebrow font-normal">
                                             Lorem
                                         </th>
-                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        <th class="px-3 py-3 text-left eyebrow font-normal">
                                             Staging
                                         </th>
-                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        <th class="px-3 py-3 text-left eyebrow font-normal">
                                             Word
                                         </th>
-                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        <th class="px-3 py-3 text-left eyebrow font-normal">
                                             Actions
                                         </th>
                                     </tr>
@@ -477,7 +472,7 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
         <div class="modal !max-w-lg">
             <div class="px-6 py-5 border-b border-gray-200">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-xl font-bold text-gray-800">Add Sitemap Manually</h3>
+                    <h3 class="text-xl font-bold text-gray-800">Add a sitemap URL</h3>
                     <button id="closeAddSitemapModal" class="text-gray-400 hover:text-gray-600">
                         <i class="bi bi-x-lg text-xl"></i>
                     </button>
@@ -499,7 +494,7 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                         >
                         <p class="text-xs text-gray-500 mt-2">
                             <i class="bi bi-info-circle mr-1"></i>
-                            Enter the full URL of your sitemap XML file
+                            The full URL of the sitemap XML file, e.g. https://example.com/sitemap.xml.
                         </p>
                         <p id="sitemapUrlError" class="text-xs text-red-600 mt-1 hidden"></p>
                     </div>
@@ -515,7 +510,7 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                         <div class="bg-green-50 border border-green-200 rounded-lg p-3">
                             <p class="text-sm text-green-700">
                                 <i class="bi bi-check-circle mr-2"></i>
-                                Sitemap added successfully!
+                                Sitemap added.
                             </p>
                         </div>
                     </div>
@@ -527,7 +522,7 @@ $pageScripts = ['assets/js/project-sitemaps.js', 'assets/js/project-pages.js', '
                 </button>
                 <button type="submit" id="addSitemapSubmitBtn" form="addSitemapForm" class="btn btn-primary">
                     <i class="bi bi-plus-lg mr-2"></i>
-                    Add Sitemap
+                    Add sitemap
                 </button>
             </div>
         </div>

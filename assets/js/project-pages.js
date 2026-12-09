@@ -104,7 +104,7 @@ async function loadSitemapFilter() {
         const data = await response.json();
         
         if (data.success && data.sitemaps) {
-            let options = '<option value="">All Sitemaps</option>';
+            let options = '<option value="">All sitemaps</option>';
             data.sitemaps.forEach(sitemap => {
                 const label = sitemap.sitemap_url.length > 60 
                     ? sitemap.sitemap_url.substring(0, 60) + '...' 
@@ -181,36 +181,36 @@ function renderPages(pages, pagination) {
             <td class="px-4 py-3">
                 <input type="checkbox" class="page-checkbox" data-page-id="${page.id}" />
             </td>
-            <td class="px-6 py-4">
+            <td class="px-3 py-3 min-w-[18rem] max-w-[28rem]">
                 <div class="flex items-start">
                     <i class="bi bi-link-45deg text-gray-400 mr-2 mt-0.5"></i>
                     <div class="flex-1 min-w-0">
-                        <p class="text-sm text-gray-900 font-medium break-all">${escapeHtml(page.original_url)}</p>
+                        <p class="font-mono text-xs text-gray-900 break-words" title="${escapeHtml(page.original_url)}">${escapeHtml(page.original_url)}</p>
                         ${page.original_url !== page.normalized_url ? `
                             <p class="text-xs text-gray-500 mt-1">Normalized: ${escapeHtml(page.normalized_url)}</p>
                         ` : ''}
                     </div>
                 </div>
             </td>
-            <td class="px-6 py-4">
+            <td class="px-3 py-3">
                 ${getAuditResultBadge(page.h1_status, page.h1_data)}
             </td>
-            <td class="px-6 py-4">
+            <td class="px-3 py-3">
                 ${getAuditResultBadge(page.meta_status, page.meta_data)}
             </td>
-            <td class="px-6 py-4">
+            <td class="px-3 py-3">
                 ${getAuditResultBadge(page.noindex_status, page.noindex_data)}
             </td>
-            <td class="px-6 py-4">
+            <td class="px-3 py-3">
                 ${getAuditResultBadge(page.faq_status, page.faq_data)}
             </td>
-            <td class="px-6 py-4">
+            <td class="px-3 py-3">
                 ${getAuditResultBadge(page.lorem_status, page.lorem_data)}
             </td>
-            <td class="px-6 py-4">
+            <td class="px-3 py-3">
                 ${getAuditResultBadge(page.staging_status, page.staging_data)}
             </td>
-            <td class="px-6 py-4">
+            <td class="px-3 py-3">
                 ${getAuditResultBadge(page.word_status, page.word_data)}
             </td>
             <td class="px-6 py-4">
@@ -289,7 +289,7 @@ function renderPagesPagination(pagination) {
     // Previous button
     if (pagination.current_page > 1) {
         html += `
-            <button onclick="goToPageNumber(${pagination.current_page - 1})" class="px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">
+            <button onclick="goToPageNumber(${pagination.current_page - 1})" class="btn btn-ghost">
                 <i class="bi bi-chevron-left"></i>
             </button>
         `;
@@ -305,7 +305,7 @@ function renderPagesPagination(pagination) {
             `;
         } else if (i === 1 || i === pagination.total_pages || Math.abs(i - pagination.current_page) <= 2) {
             html += `
-                <button onclick="goToPageNumber(${i})" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">
+                <button onclick="goToPageNumber(${i})" class="btn btn-ghost">
                     ${i}
                 </button>
             `;
@@ -317,7 +317,7 @@ function renderPagesPagination(pagination) {
     // Next button
     if (pagination.current_page < pagination.total_pages) {
         html += `
-            <button onclick="goToPageNumber(${pagination.current_page + 1})" class="px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">
+            <button onclick="goToPageNumber(${pagination.current_page + 1})" class="btn btn-ghost">
                 <i class="bi bi-chevron-right"></i>
             </button>
         `;
@@ -358,26 +358,16 @@ async function loadPageStats() {
 function renderPageStats(stats) {
     if (!pageStatsContainer) return;
     
+    const n = v => Number(v || 0).toLocaleString();
     pageStatsContainer.innerHTML = `
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div class="text-center p-3 bg-gray-50 rounded-lg">
-                <p class="text-2xl font-bold text-gray-800">${stats.total_pages}</p>
-                <p class="text-xs text-gray-600 mt-1">Total URLs</p>
-            </div>
-            <div class="text-center p-3 bg-green-50 rounded-lg">
-                <p class="text-2xl font-bold text-green-600">${stats.unique_pages}</p>
-                <p class="text-xs text-gray-600 mt-1">Unique URLs</p>
-            </div>
-            <div class="text-center p-3 bg-blue-50 rounded-lg">
-                <p class="text-2xl font-bold text-blue-600">${stats.pending}</p>
-                <p class="text-xs text-gray-600 mt-1">Pending Audit</p>
-            </div>
-            <div class="text-center p-3 bg-purple-50 rounded-lg">
-                <p class="text-2xl font-bold text-purple-600">${stats.completed}</p>
-                <p class="text-xs text-gray-600 mt-1">Completed</p>
-            </div>
-        </div>
+        <p class="font-mono text-xs text-gray-600 flex flex-wrap gap-x-4 gap-y-1">
+            <span><b class="text-gray-900 font-semibold">${n(stats.total_pages)}</b> URLs</span>
+            <span><b class="text-gray-900 font-semibold">${n(stats.unique_pages)}</b> unique</span>
+            <span><b class="text-gray-900 font-semibold">${n(stats.pending)}</b> waiting for an audit</span>
+            <span><b class="text-gray-900 font-semibold">${n(stats.completed)}</b> audited</span>
+        </p>
     `;
+
 }
 
 /**
@@ -411,7 +401,7 @@ function showPagesEmpty() {
                     <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
                         <i class="bi bi-link-45deg text-3xl text-gray-400"></i>
                     </div>
-                    <h5 class="text-base font-semibold text-gray-800 mb-2">No URLs Found</h5>
+                    <h5 class="text-base font-semibold text-gray-800 mb-2">No URLs found</h5>
                     <p class="text-sm text-gray-600 mb-4">Import URLs from a sitemap to get started</p>
                 </div>
             </td>
@@ -490,7 +480,7 @@ function renderPageExtraDetails(detail) {
 
     // ── Audit History ──
     html += '<div class="border-t border-gray-200 pt-4">';
-    html += '<h4 class="text-sm font-semibold text-gray-800 mb-3"><i class="bi bi-clock-history mr-1"></i>Audit History</h4>';
+    html += '<h4 class="text-sm font-semibold text-gray-800 mb-3"><i class="bi bi-clock-history mr-1"></i>Audit history</h4>';
     if (history.length === 0) {
         html += '<p class="text-xs text-gray-400">No status changes recorded yet.</p>';
     } else {
@@ -544,7 +534,7 @@ function renderPageExtraDetails(detail) {
     // ── Manual Overrides ──
     html += '<div class="border-t border-gray-200 pt-4">';
     html += '<div class="flex items-center justify-between mb-3">';
-    html += '<h4 class="text-sm font-semibold text-gray-800"><i class="bi bi-pencil-square mr-1"></i>Manual Overrides</h4>';
+    html += '<h4 class="text-sm font-semibold text-gray-800"><i class="bi bi-pencil-square mr-1"></i>Manual overrides</h4>';
     html += '</div>';
     if (overrides.length === 0) {
         html += '<p class="text-xs text-gray-400 mb-3">No manual overrides applied.</p>';
@@ -795,12 +785,12 @@ function renderPageDetailDrawer(page) {
 
     const modulesHtml = [
         buildModuleResultSection('H1 Audit', 'bi-tag', page.h1_status, page.h1_data),
-        buildModuleResultSection('Meta Audit', 'bi-card-text', page.meta_status, page.meta_data),
-        buildModuleResultSection('Noindex Audit', 'bi-eye-slash', page.noindex_status, page.noindex_data),
+        buildModuleResultSection('Meta audit', 'bi-card-text', page.meta_status, page.meta_data),
+        buildModuleResultSection('Noindex audit', 'bi-eye-slash', page.noindex_status, page.noindex_data),
         buildModuleResultSection('FAQ Schema Audit', 'bi-question-circle', page.faq_status, page.faq_data),
-        buildModuleResultSection('Lorem Ipsum Audit', 'bi-file-text', page.lorem_status, page.lorem_data),
-        buildModuleResultSection('Staging URL Audit', 'bi-hdd-network', page.staging_status, page.staging_data),
-        buildModuleResultSection('Word Occurrence Audit', 'bi-search', page.word_status, page.word_data)
+        buildModuleResultSection('Lorem ipsum audit', 'bi-file-text', page.lorem_status, page.lorem_data),
+        buildModuleResultSection('Staging URL audit', 'bi-hdd-network', page.staging_status, page.staging_data),
+        buildModuleResultSection('Word occurrence audit', 'bi-search', page.word_status, page.word_data)
     ].join('');
 
     drawer.innerHTML = `
@@ -808,7 +798,7 @@ function renderPageDetailDrawer(page) {
         <div class="fixed inset-y-0 right-0 z-50 w-full max-w-xl bg-white shadow-2xl overflow-y-auto">
             <div class="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
                 <div>
-                    <h3 class="text-lg font-bold text-gray-800">Page Audit Details</h3>
+                    <h3 class="text-lg font-bold text-gray-800">Page audit details</h3>
                     <p class="text-xs text-gray-500 break-all mt-1">${escapeHtml(page.original_url)}</p>
                 </div>
                 <button onclick="closePageDetailDrawer()" class="text-gray-400 hover:text-gray-600">
@@ -827,7 +817,7 @@ function renderPageDetailDrawer(page) {
 
                 <!-- Module Results -->
                 <div>
-                    <h4 class="text-sm font-semibold text-gray-800 mb-3">Module Results</h4>
+                    <h4 class="text-sm font-semibold text-gray-800 mb-3">Module results</h4>
                     <div class="space-y-3">
                         ${modulesHtml}
                     </div>
@@ -864,7 +854,7 @@ function closePageDetailDrawer() {
 
 function getAuditResultBadge(status, dataJson) {
     if (!status) {
-        return '<span class="status-badge badge-secondary text-xs"><i class="bi bi-dash mr-1"></i>Not Run</span>';
+        return '<span class="status-badge badge-secondary text-xs"><i class="bi bi-dash mr-1"></i>Not run</span>';
     }
     
     const badges = {
@@ -907,7 +897,7 @@ function getUrlStatusBadge(status) {
         'active': '<span class="status-badge badge-success"><i class="bi bi-check-circle mr-1"></i>Active</span>',
         'disabled': '<span class="status-badge badge-secondary"><i class="bi bi-dash-circle mr-1"></i>Disabled</span>',
         'removed': '<span class="status-badge badge-danger"><i class="bi bi-x-circle mr-1"></i>Removed</span>',
-        'pending_audit': '<span class="status-badge badge-info"><i class="bi bi-clock mr-1"></i>Pending Audit</span>'
+        'pending_audit': '<span class="status-badge badge-info"><i class="bi bi-clock mr-1"></i>Pending audit</span>'
     };
     return badges[status] || badges.active;
 }

@@ -181,7 +181,7 @@
 
     function figure(label, value, tone) {
         return '<div class="px-5 py-4"><dt class="eyebrow">' + label + '</dt>' +
-            '<dd class="font-display font-bold text-[2rem] leading-none mt-2 tabular-nums ' + tone + '">' + Number(value || 0).toLocaleString() + '</dd></div>';
+            '<dd class="font-display font-bold text-[2rem] leading-none mt-2 ' + tone + '">' + Number(value || 0).toLocaleString() + '</dd></div>';
     }
 
     function cell(c, label) {
@@ -201,7 +201,7 @@
 
     function jobTile(label, count, icon, tone) {
         return '<div class="rounded-lg bg-gray-50 dark:bg-gray-900 px-3 py-3"><i class="bi ' + icon + ' ' + (tone || 'text-gray-400') + '"></i>' +
-            '<p class="font-display font-bold text-2xl mt-1 tabular-nums ' + tone + '">' + Number(count || 0) + '</p>' +
+            '<p class="font-display font-bold text-2xl mt-1 ' + tone + '">' + Number(count || 0) + '</p>' +
             '<p class="text-xs text-gray-500">' + label + '</p></div>';
     }
 

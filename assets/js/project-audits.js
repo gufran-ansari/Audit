@@ -124,12 +124,12 @@ async function runSelectedAudits() {
     
     const selectedModules = [];
     if (h1Checked) selectedModules.push('H1 Audit');
-    if (metaChecked) selectedModules.push('Meta Audit');
-    if (noindexChecked) selectedModules.push('Noindex Audit');
+    if (metaChecked) selectedModules.push('Meta audit');
+    if (noindexChecked) selectedModules.push('Noindex audit');
     if (faqChecked) selectedModules.push('FAQ Schema Audit');
-    if (loremChecked) selectedModules.push('Lorem Ipsum Audit');
-    if (stagingChecked) selectedModules.push('Staging URL Audit');
-    if (wordChecked) selectedModules.push('Word Occurrence Audit');
+    if (loremChecked) selectedModules.push('Lorem ipsum audit');
+    if (stagingChecked) selectedModules.push('Staging URL audit');
+    if (wordChecked) selectedModules.push('Word occurrence audit');
     
     const confirmMsg = `Run ${selectedModules.join(', ')} for all URLs in this project?\n\nThis may take several minutes depending on the number of URLs.`;
     
@@ -391,7 +391,7 @@ async function runPageAudit(pageId, type, extraParams = {}) {
  */
 function getAuditStatusBadge(status, moduleName = '') {
     if (!status) {
-        return '<span class="status-badge badge-secondary text-xs"><i class="bi bi-dash mr-1"></i>Not Audited</span>';
+        return '<span class="status-badge badge-secondary text-xs"><i class="bi bi-dash mr-1"></i>Not audited</span>';
     }
     
     const badges = {
@@ -509,35 +509,19 @@ async function loadAuditSummary() {
         // Own container: #pagesStats belongs to project-pages.js (URL stats)
         const statsContainer = document.getElementById('auditSummaryStats');
         if (statsContainer && project) {
+            const n = v => Number(v || 0).toLocaleString();
             statsContainer.innerHTML = `
-                <div class="grid grid-cols-2 md:grid-cols-6 gap-4">
-                    <div class="text-center">
-                        <p class="text-xl font-bold text-gray-800">${project.total_pages}</p>
-                        <p class="text-xs text-gray-600">Total Pages</p>
-                    </div>
-                    <div class="text-center">
-                        <p class="text-xl font-bold text-green-600">${project.passed}</p>
-                        <p class="text-xs text-gray-600">Passed</p>
-                    </div>
-                    <div class="text-center">
-                        <p class="text-xl font-bold text-yellow-600">${project.warnings}</p>
-                        <p class="text-xs text-gray-600">Warnings</p>
-                    </div>
-                    <div class="text-center">
-                        <p class="text-xl font-bold text-red-600">${project.failed}</p>
-                        <p class="text-xs text-gray-600">Failed</p>
-                    </div>
-                    <div class="text-center">
-                        <p class="text-xl font-bold text-red-400">${project.errors}</p>
-                        <p class="text-xs text-gray-600">Errors</p>
-                    </div>
-                    <div class="text-center">
-                        <p class="text-xl font-bold text-gray-400">${project.not_audited_pages}</p>
-                        <p class="text-xs text-gray-600">Not Audited</p>
-                    </div>
-                </div>
-                ${project.last_audit_date ? `<p class="text-xs text-gray-500 text-center mt-2">Last audit: ${project.last_audit_date}</p>` : ''}
+                <p class="font-mono text-xs text-gray-600 flex flex-wrap gap-x-4 gap-y-1">
+                    <span class="eyebrow !text-[11px] mr-1">Results</span>
+                    <span><b class="text-green-700 font-semibold">${n(project.passed)}</b> pass</span>
+                    <span><b class="text-amber-700 font-semibold">${n(project.warnings)}</b> warning</span>
+                    <span><b class="text-red-700 font-semibold">${n(project.failed)}</b> fail</span>
+                    <span><b class="text-gray-900 font-semibold">${n(project.errors)}</b> couldn't check</span>
+                    <span><b class="text-gray-900 font-semibold">${n(project.not_audited_pages)}</b> pages not audited</span>
+                    ${project.last_audit_date ? `<span>last audit ${escapeHtmlAttr(project.last_audit_date)}</span>` : ''}
+                </p>
             `;
+
         }
     } catch (error) {
         console.error('Error loading audit summary:', error);
@@ -820,7 +804,7 @@ async function loadRetryInfo() {
             html += `<div class="flex items-center gap-2">
                 <span class="text-xs text-orange-600"><i class="bi bi-exclamation-triangle mr-1"></i>${info.resumable_count} interrupted job(s)</span>
                 <button onclick="resumeAllJobs()" class="text-xs px-2 py-1 bg-orange-100 hover:bg-orange-200 text-orange-700 rounded transition-colors">
-                    <i class="bi bi-play-circle mr-1"></i>Resume All
+                    <i class="bi bi-play-circle mr-1"></i>Resume all
                 </button>
             </div>`;
         }
@@ -829,7 +813,7 @@ async function loadRetryInfo() {
             html += `<div class="flex items-center gap-2">
                 <span class="text-xs text-red-600"><i class="bi bi-arrow-repeat mr-1"></i>${info.retryable_count} page(s) need retry</span>
                 <button onclick="retryFailedPages()" class="text-xs px-2 py-1 bg-red-100 hover:bg-red-200 text-red-700 rounded transition-colors">
-                    <i class="bi bi-arrow-clockwise mr-1"></i>Retry Failed
+                    <i class="bi bi-arrow-clockwise mr-1"></i>Retry failed
                 </button>
             </div>`;
         }
@@ -865,9 +849,9 @@ async function loadHealthPanel() {
 
         let html = `
             <div class="flex items-center gap-4 text-xs">
-                <span class="text-${statusColor}-600"><i class="bi ${statusIcon} mr-1"></i>${h.status.replace('_', ' ')}</span>
-                <span class="text-gray-500">${h.active_jobs} active</span>
-                <span class="text-gray-500">${h.retry_queue} retry queue</span>
+                <span class="text-${statusColor}-700"><i class="bi ${statusIcon} mr-1"></i>${h.status === 'healthy' ? 'Processing normally' : h.status.replace('_', ' ')}</span>
+                <span class="text-gray-500">${Number(h.active_jobs || 0)} active ${Number(h.active_jobs) === 1 ? 'job' : 'jobs'}</span>
+                <span class="text-gray-500">${Number(h.retry_queue || 0)} pages waiting to retry</span>
                 ${h.processing_rate ? `<span class="text-gray-500">${h.processing_rate} pages/min</span>` : ''}
             </div>
         `;

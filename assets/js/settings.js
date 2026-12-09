@@ -15,13 +15,36 @@
     const API = 'api/settings';
 
     const CATEGORIES = {
-        general: { label: 'General', icon: 'bi-gear', description: 'Application name, timezone, and display preferences' },
-        audit: { label: 'Audit Engine', icon: 'bi-cpu', description: 'Batch sizes, timeouts, and module configuration' },
-        reports: { label: 'Reports', icon: 'bi-file-earmark-text', description: 'Report visibility, branding, and export options' },
-        security: { label: 'Security', icon: 'bi-shield-lock', description: 'Session, login, and password policies' },
+        general: { label: 'General', icon: 'bi-gear', description: 'Name, timezone and how dates are shown.' },
+        audit: { label: 'Audits', icon: 'bi-cpu', description: 'How many pages each batch checks, how long to wait for a page, and how often to retry.' },
+        reports: { label: 'Reports', icon: 'bi-file-earmark-text', description: 'What new client reports look like and which downloads they offer.' },
+        security: { label: 'Sign-in', icon: 'bi-shield-lock', description: 'Session length and sign-in limits. Alert thresholds are on the Security page.' },
         mail: { label: 'Email', icon: 'bi-envelope', description: 'SMTP server for password reset links and verification codes. Blank fields fall back to MAIL_* in .env.' },
-        system: { label: 'System', icon: 'bi-hdd-rack', description: 'Version and system-level configuration' }
+        system: { label: 'System', icon: 'bi-hdd-rack', description: 'Maintenance mode and version.' }
     };
+
+    // Plain names for setting keys; anything else falls back to sentence case
+    const LABELS = {
+        app_name: 'App name', app_timezone: 'Timezone', company_name: 'Company name',
+        default_theme: 'Default theme', date_format: 'Date format', time_format: 'Time format',
+        audit_batch_size: 'Pages per batch', audit_max_retries: 'Retries per failed page',
+        audit_request_timeout: 'Page timeout (seconds)', audit_user_agent: 'Crawler user agent',
+        audit_default_modules: 'Checks selected by default',
+        report_default_visibility: 'New reports are', report_default_title: 'Report title',
+        report_branding_text: 'Header text', report_footer_text: 'Footer text',
+        report_enable_pdf: 'Offer PDF download', report_enable_csv: 'Offer CSV download',
+        session_timeout: 'Session length (seconds)', max_login_attempts: 'Failed sign-ins before lockout',
+        password_min_length: 'Minimum password length', force_https: 'Require HTTPS',
+        maintenance_mode: 'Maintenance mode', system_version: 'Version',
+        mail_host: 'SMTP server', mail_port: 'Port', mail_encryption: 'Encryption',
+        mail_username: 'Username', mail_password: 'Password',
+        mail_from_address: 'Sender address', mail_from_name: 'Sender name'
+    };
+
+    function sentenceCase(key) {
+        var s = key.replace(/_/g, ' ').replace(/\b(url|smtp|pdf|csv|siem|https|ip|id)\b/g, function (w) { return w.toUpperCase(); });
+        return s.charAt(0).toUpperCase() + s.slice(1);
+    }
 
     // --- Public API ---
     window.SettingsModule = {
@@ -172,20 +195,15 @@
         html += '<p class="text-gray-600 dark:text-gray-400">Application-wide configuration. User accounts are managed on the <a class="text-indigo-700 hover:underline" href="/users.php">Users</a> page.</p>';
 
         // Tab navigation
-        html += '<div class="border-b border-gray-200">';
-        html += '<nav class="flex gap-1 overflow-x-auto" id="settingsTabs">';
+        html += '<nav class="tabs" role="tablist" aria-label="Settings sections" id="settingsTabs">';
         var cats = Object.keys(CATEGORIES);
         for (var i = 0; i < cats.length; i++) {
             var c = CATEGORIES[cats[i]];
-            var isActive = i === 0 ? ' border-brand-600 text-brand-600' : ' border-transparent text-gray-500 hover:text-gray-700';
-            html += '<button class="settings-tab whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 transition' + isActive + '" data-cat="' + cats[i] + '">';
-            html += '<i class="bi ' + c.icon + ' mr-1.5"></i>' + c.label;
-            html += '</button>';
+            html += '<button class="tab settings-tab" role="tab" aria-selected="' + (i === 0) + '" data-cat="' + cats[i] + '">';
+            html += '<i class="bi ' + c.icon + '"></i>' + c.label + '</button>';
         }
-        // System info tab
-        html += '<button class="settings-tab whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 transition" data-cat="sysinfo">';
-        html += '<i class="bi bi-info-circle mr-1.5"></i>System Info</button>';
-        html += '</nav></div>';
+        html += '<button class="tab settings-tab" role="tab" aria-selected="false" data-cat="sysinfo"><i class="bi bi-info-circle"></i>System info</button>';
+        html += '</nav>';
 
         // Content area
         html += '<div id="settingsContent" class="min-h-[300px]"><div class="text-center py-12 text-gray-400"><i class="bi bi-arrow-repeat animate-spin text-2xl"></i></div></div>';
@@ -196,12 +214,10 @@
         // Bind tab clicks
         container.querySelectorAll('.settings-tab').forEach(function (tab) {
             tab.addEventListener('click', function () {
+                var clicked = this;
                 container.querySelectorAll('.settings-tab').forEach(function (t) {
-                    t.classList.remove('border-brand-600', 'text-brand-600');
-                    t.classList.add('border-transparent', 'text-gray-500');
+                    t.setAttribute('aria-selected', String(t === clicked));
                 });
-                this.classList.remove('border-transparent', 'text-gray-500');
-                this.classList.add('border-brand-600', 'text-brand-600');
                 loadTabContent(this.dataset.cat);
             });
         });
@@ -229,8 +245,8 @@
         var meta = CATEGORIES[category] || { label: category, description: '' };
         var html = '<div class="sheet">';
         html += '<div class="px-6 py-4 border-b border-gray-200">';
-        html += '<h3 class="text-base font-semibold text-gray-800">' + meta.label + ' Settings</h3>';
-        html += '<p class="text-xs text-gray-500 mt-0.5">' + meta.description + '</p>';
+        html += '<h2 class="text-base font-bold">' + meta.label + '</h2>';
+        html += '<p class="text-sm text-gray-600 mt-0.5">' + meta.description + '</p>';
         html += '</div>';
         html += '<div class="p-6 space-y-5" id="settingsForm_' + category + '">';
 
@@ -285,40 +301,46 @@
         var value = setting.setting_value || '';
         var type = setting.setting_type || 'text';
         var desc = setting.description || '';
-        var label = key.replace(/_/g, ' ').replace(/\b\w/g, function (l) { return l.toUpperCase(); });
+        var label = LABELS[key] || sentenceCase(key);
+        var id = 'set_' + key;
 
-        var html = '<div>';
-        html += '<label class="block text-sm font-medium text-gray-700 mb-1">' + escHtml(label) + '</label>';
-        if (desc) html += '<p class="text-xs text-gray-400 mb-1.5">' + escHtml(desc) + '</p>';
+        var html = '<div class="field">';
+        html += '<label for="' + id + '">' + escHtml(label) + '</label>';
 
         switch (type) {
             case 'boolean':
                 var checked = value === '1' ? ' checked' : '';
                 html += '<label class="relative inline-flex items-center cursor-pointer">';
-                html += '<input type="checkbox" class="sr-only peer setting-input" data-key="' + key + '"' + checked + '>';
-                html += '<div class="w-9 h-5 bg-gray-200 peer-focus:ring-2 peer-focus:ring-brand-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[\'\'] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-brand-600"></div>';
+                html += '<input type="checkbox" id="' + id + '" class="sr-only peer setting-input" data-key="' + key + '"' + checked + '>';
+                html += '<div class="w-9 h-5 bg-gray-300 dark:bg-gray-700 peer-focus:ring-2 peer-focus:ring-brand-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[\'\'] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-brand-600"></div>';
                 html += '</label>';
                 break;
             case 'number':
-                html += '<input type="number" class="setting-input w-full max-w-xs px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent" data-key="' + key + '" value="' + escHtml(value) + '">';
+                html += '<input type="number" id="' + id + '" class="setting-input input max-w-xs" data-key="' + key + '" value="' + escHtml(value) + '">';
                 break;
             case 'select':
-                if (key === 'mail_encryption') {
-                    html += '<select class="setting-input input max-w-xs" data-key="' + key + '">' +
+                var OPTIONS = { mail_encryption: ['tls', 'ssl', 'none'], default_theme: ['light', 'dark'], report_default_visibility: ['private', 'public'] };
+                if (OPTIONS[key]) {
+                    html += '<select id="' + id + '" class="setting-input input max-w-xs" data-key="' + key + '">' +
+                        OPTIONS[key].map(function (o) { return '<option value="' + o + '"' + (value === o ? ' selected' : '') + '>' + (key === 'mail_encryption' ? o.toUpperCase() : o.charAt(0).toUpperCase() + o.slice(1)) + '</option>'; }).join('') +
+                        '</select>';
+                } else if (key === 'mail_encryption') {
+                    html += '<select id="' + id + '" class="setting-input input max-w-xs" data-key="' + key + '">' +
                         ['tls', 'ssl', 'none'].map(function (o) { return '<option value="' + o + '"' + (value === o ? ' selected' : '') + '>' + o.toUpperCase() + '</option>'; }).join('') +
                         '</select>';
                 } else {
-                    html += '<input type="text" class="setting-input input max-w-xs" data-key="' + key + '" value="' + escHtml(value) + '">';
+                    html += '<input type="text" id="' + id + '" class="setting-input input max-w-xs" data-key="' + key + '" value="' + escHtml(value) + '">';
                 }
                 break;
             case 'password':
-                html += '<input type="password" autocomplete="new-password" class="setting-input input max-w-md" data-key="' + key + '" value="" placeholder="' +
+                html += '<input type="password" id="' + id + '" autocomplete="new-password" class="setting-input input max-w-md" data-key="' + key + '" value="" placeholder="' +
                     (setting.has_value ? 'Saved. Leave blank to keep it' : 'Not set') + '">';
                 break;
             default:
-                html += '<input type="text" class="setting-input w-full max-w-md px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent" data-key="' + key + '" value="' + escHtml(value) + '">';
+                html += '<input type="text" id="' + id + '" class="setting-input input max-w-md" data-key="' + key + '" value="' + escHtml(value) + '">';
         }
 
+        if (desc) html += '<p class="hint">' + escHtml(desc) + '</p>';
         html += '</div>';
         return html;
     }
@@ -341,11 +363,11 @@
         btn.disabled = true;
 
         saveCategory(category, values, function (res) {
-            btn.textContent = 'Save Changes';
+            btn.textContent = 'Save changes';
             btn.disabled = false;
             if (res.success) {
                 btn.textContent = '✓ Saved';
-                setTimeout(function () { btn.textContent = 'Save Changes'; }, 2000);
+                setTimeout(function () { btn.textContent = 'Save changes'; }, 2000);
             } else {
                 var errMsg = res.errors ? Object.values(res.errors).join(', ') : (res.error || 'Save failed');
                 alert(errMsg);
@@ -357,9 +379,9 @@
     function renderAdminsTab(container, admins) {
         var html = '<div class="sheet">';
         html += '<div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">';
-        html += '<div><h3 class="text-base font-semibold text-gray-800">Admin Users</h3>';
+        html += '<div><h3 class="text-base font-semibold text-gray-800">Admin users</h3>';
         html += '<p class="text-xs text-gray-500 mt-0.5">Manage administrator accounts</p></div>';
-        html += '<button id="addAdminBtn" class="px-4 py-2 text-xs font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700 transition"><i class="bi bi-plus-lg mr-1"></i>Add Admin</button>';
+        html += '<button id="addAdminBtn" class="btn btn-primary"><i class="bi bi-plus-lg mr-1"></i>Add admin</button>';
         html += '</div>';
 
         if (!admins || admins.length === 0) {
@@ -432,8 +454,8 @@
     }
 
     function showAddAdminForm(container) {
-        var html = '<div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">';
-        html += '<h3 class="text-base font-semibold text-gray-800 mb-4">Create New Admin</h3>';
+        var html = '<div class="sheet p-6">';
+        html += '<h3 class="text-base font-semibold text-gray-800 mb-4">Create new admin</h3>';
         html += '<div class="space-y-4 max-w-md">';
         html += '<div><label class="block text-sm font-medium text-gray-700 mb-1">Name</label><input type="text" id="newAdminName" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500"></div>';
         html += '<div><label class="block text-sm font-medium text-gray-700 mb-1">Email</label><input type="email" id="newAdminEmail" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500"></div>';
@@ -442,8 +464,8 @@
         html += '<select id="newAdminRole" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500"><option value="admin">Admin</option></select></div>';
         html += '</div>';
         html += '<div class="flex gap-3 mt-6">';
-        html += '<button id="saveNewAdmin" class="px-5 py-2 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700 transition">Create Admin</button>';
-        html += '<button id="cancelNewAdmin" class="px-5 py-2 text-sm font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition">Cancel</button>';
+        html += '<button id="saveNewAdmin" class="btn btn-primary">Create admin</button>';
+        html += '<button id="cancelNewAdmin" class="btn btn-ghost">Cancel</button>';
         html += '</div></div>';
 
         container.innerHTML = html;
@@ -473,25 +495,25 @@
         var html = '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">';
 
         // Server Info
-        html += '<div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">';
-        html += '<h3 class="text-sm font-semibold text-gray-800 mb-3"><i class="bi bi-server mr-1.5 text-brand-600"></i>Server</h3>';
+        html += '<div class="sheet p-5">';
+        html += '<h3 class="eyebrow mb-3">Server</h3>';
         html += infoRow('PHP Version', info.php_version);
         html += infoRow('Database', info.db_version);
         html += infoRow('Server', info.server_software);
         html += infoRow('OS', info.os);
-        html += infoRow('Memory Limit', info.memory_limit);
-        html += infoRow('Max Upload', info.max_upload_size);
+        html += infoRow('Memory limit', info.memory_limit);
+        html += infoRow('Max upload', info.max_upload_size);
         html += infoRow('Timezone', info.timezone);
         html += '</div>';
 
         // Application Info
-        html += '<div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">';
-        html += '<h3 class="text-sm font-semibold text-gray-800 mb-3"><i class="bi bi-app-indicator mr-1.5 text-brand-600"></i>Application</h3>';
+        html += '<div class="sheet p-5">';
+        html += '<h3 class="eyebrow mb-3">Application</h3>';
         html += infoRow('Version', info.system_version);
-        html += infoRow('Total Projects', info.total_projects);
+        html += infoRow('Total projects', info.total_projects);
         html += infoRow('Total URLs', info.total_urls);
-        html += infoRow('Total Audits', info.total_audits);
-        html += infoRow('Storage Used', info.storage_used);
+        html += infoRow('Total audits', info.total_audits);
+        html += infoRow('Storage used', info.storage_used);
         html += '</div>';
 
         html += '</div>';

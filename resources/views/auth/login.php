@@ -9,7 +9,6 @@ $oldLogin = old('login', $_COOKIE['remember_user'] ?? '');
 <html lang="en">
 <head>
     <?php require __DIR__ . '/../../../templates/layout/head.php'; ?>
-    <script>if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');</script>
 </head>
 <body>
 <div class="auth-wrap">

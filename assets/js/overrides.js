@@ -15,11 +15,11 @@
     const API_URL = 'api/overrides';
 
     const OVERRIDE_STATUSES = [
-        { key: 'ignored', label: 'Ignored', color: '#6b7280', bg: '#f3f4f6', icon: 'bi-eye-slash' },
-        { key: 'fixed', label: 'Fixed', color: '#16a34a', bg: '#f0fdf4', icon: 'bi-check-circle' },
-        { key: 'accepted', label: 'Accepted', color: '#2563eb', bg: '#eff6ff', icon: 'bi-hand-thumbs-up' },
-        { key: 'false_positive', label: 'False Positive', color: '#7c3aed', bg: '#f5f3ff', icon: 'bi-flag' },
-        { key: 'needs_review', label: 'Needs Review', color: '#ea580c', bg: '#fff7ed', icon: 'bi-hourglass-split' }
+        { key: 'ignored', label: 'Ignored', color: '#6b7280', bg: 'rgba(107,114,128,0.14)', icon: 'bi-eye-slash' },
+        { key: 'fixed', label: 'Fixed', color: '#16a34a', bg: 'rgba(22,163,74,0.12)', icon: 'bi-check-circle' },
+        { key: 'accepted', label: 'Accepted', color: '#2563eb', bg: 'rgba(37,99,235,0.12)', icon: 'bi-hand-thumbs-up' },
+        { key: 'false_positive', label: 'False positive', color: '#7c3aed', bg: 'rgba(124,58,237,0.12)', icon: 'bi-flag' },
+        { key: 'needs_review', label: 'Needs review', color: '#ea580c', bg: 'rgba(234,88,12,0.12)', icon: 'bi-hourglass-split' }
     ];
 
     // --- State ---
@@ -79,8 +79,8 @@
         var items = [
             { label: 'Ignored', count: summary.ignored, color: 'gray', icon: 'bi-eye-slash' },
             { label: 'Fixed', count: summary.fixed, color: 'green', icon: 'bi-check-circle' },
-            { label: 'Needs Review', count: summary.needs_review, color: 'orange', icon: 'bi-hourglass-split' },
-            { label: 'False Positives', count: summary.false_positive, color: 'purple', icon: 'bi-flag' },
+            { label: 'Needs review', count: summary.needs_review, color: 'orange', icon: 'bi-hourglass-split' },
+            { label: 'False positives', count: summary.false_positive, color: 'purple', icon: 'bi-flag' },
             { label: 'Accepted', count: summary.accepted, color: 'blue', icon: 'bi-hand-thumbs-up' }
         ];
 
@@ -128,7 +128,7 @@
 
         // Header
         html += '<div class="flex items-center justify-between mb-4">';
-        html += '<h3 class="text-base font-bold text-gray-800">Manual Override</h3>';
+        html += '<h3 class="text-base font-bold text-gray-800">Manual override</h3>';
         html += '<button onclick="OverrideSystem._closePopup()" class="text-gray-400 hover:text-gray-600"><i class="bi bi-x-lg"></i></button>';
         html += '</div>';
 
@@ -143,7 +143,7 @@
 
         // Override status options
         html += '<div class="mb-4">';
-        html += '<label class="text-xs font-medium text-gray-700 mb-2 block">Override Status</label>';
+        html += '<label class="text-xs font-medium text-gray-700 mb-2 block">Override status</label>';
         html += '<div class="grid grid-cols-2 gap-2" id="overrideStatusOptions">';
         for (var i = 0; i < OVERRIDE_STATUSES.length; i++) {
             var s = OVERRIDE_STATUSES[i];
@@ -166,19 +166,19 @@
         // Actions
         html += '<div class="flex items-center justify-between gap-2">';
         if (currentOverride) {
-            html += '<button id="overrideRemoveBtn" class="px-3 py-2 text-xs font-medium text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition">Remove Override</button>';
+            html += '<button id="overrideRemoveBtn" class="px-3 py-2 text-xs font-medium text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition">Remove override</button>';
         } else {
             html += '<div></div>';
         }
         html += '<div class="flex gap-2">';
-        html += '<button onclick="OverrideSystem._closePopup()" class="px-4 py-2 text-xs font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition">Cancel</button>';
-        html += '<button id="overrideSaveBtn" class="px-4 py-2 text-xs font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700 transition" disabled>Save</button>';
+        html += '<button onclick="OverrideSystem._closePopup()" class="btn btn-ghost">Cancel</button>';
+        html += '<button id="overrideSaveBtn" class="btn btn-primary" disabled>Save</button>';
         html += '</div>';
         html += '</div>';
 
         // History link
         html += '<div class="mt-3 pt-3 border-t border-gray-100 text-center">';
-        html += '<button id="overrideHistoryBtn" class="text-xs text-gray-500 hover:text-brand-600 transition"><i class="bi bi-clock-history mr-1"></i>View History</button>';
+        html += '<button id="overrideHistoryBtn" class="text-xs text-gray-500 hover:text-brand-600 transition"><i class="bi bi-clock-history mr-1"></i>View history</button>';
         html += '</div>';
 
         content.innerHTML = html;
@@ -315,7 +315,7 @@
             .then(function (data) {
                 if (data.success && data.history && data.history.length > 0) {
                     var html = '<div class="mt-4 pt-3 border-t border-gray-200">';
-                    html += '<h4 class="text-xs font-bold text-gray-700 mb-2">Override History</h4>';
+                    html += '<h4 class="text-xs font-bold text-gray-700 mb-2">Override history</h4>';
                     html += '<div class="space-y-2 max-h-40 overflow-y-auto">';
                     for (var i = 0; i < data.history.length; i++) {
                         var h = data.history[i];
@@ -361,12 +361,12 @@
     function getModuleLabel(moduleName) {
         var labels = {
             'h1_audit': 'H1 Audit',
-            'meta_audit': 'Meta Audit',
-            'noindex_audit': 'Noindex Audit',
+            'meta_audit': 'Meta audit',
+            'noindex_audit': 'Noindex audit',
             'faq_schema_audit': 'FAQ Schema Audit',
-            'lorem_audit': 'Lorem Ipsum Audit',
-            'staging_audit': 'Staging URL Audit',
-            'word_occurrence_audit': 'Word Occurrence Audit'
+            'lorem_audit': 'Lorem ipsum audit',
+            'staging_audit': 'Staging URL audit',
+            'word_occurrence_audit': 'Word occurrence audit'
         };
         return labels[moduleName] || moduleName;
     }
