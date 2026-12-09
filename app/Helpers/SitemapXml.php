@@ -37,21 +37,26 @@ final class SitemapXml
             return ['type' => null, 'locs' => []];
         }
 
-        $inEntry = false;
+        // Only a <loc> that is a direct child of <url>/<sitemap> counts.
+        // Nested tags such as <image:loc> (Yoast, Rank Math) or <video:loc>
+        // also have the local name "loc" but are images, not pages.
+        $entryDepth = null;
         while (@$reader->read()) {
-            if ($reader->nodeType !== \XMLReader::ELEMENT) {
-                if ($reader->nodeType === \XMLReader::END_ELEMENT && in_array($reader->localName, ['url', 'sitemap'], true)) {
-                    $inEntry = false;
+            if ($reader->nodeType === \XMLReader::END_ELEMENT) {
+                if ($entryDepth !== null && $reader->depth === $entryDepth && in_array($reader->localName, ['url', 'sitemap'], true)) {
+                    $entryDepth = null;
                 }
                 continue;
             }
-            // localName ignores namespace prefixes such as <ns0:url>
-            $name = $reader->localName;
+            if ($reader->nodeType !== \XMLReader::ELEMENT) {
+                continue;
+            }
+            $name = $reader->localName; // ignores prefixes such as <ns0:url>
             if ($type === null && in_array($name, ['urlset', 'sitemapindex'], true)) {
                 $type = $name;
-            } elseif ($name === 'url' || $name === 'sitemap') {
-                $inEntry = true;
-            } elseif ($name === 'loc' && $inEntry) {
+            } elseif (($name === 'url' || $name === 'sitemap') && $entryDepth === null) {
+                $entryDepth = $reader->depth;
+            } elseif ($name === 'loc' && $entryDepth !== null && $reader->depth === $entryDepth + 1) {
                 $loc = trim($reader->readString());
                 if ($loc !== '') {
                     $locs[] = $loc;
